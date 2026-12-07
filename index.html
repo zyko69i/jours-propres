@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0b0a">
+<meta name="theme-color" content="#07110c">
 <meta name="description" content="Jours Propres — miroir honnête pour arrêter cannabis et cigarettes. Pas de points. La vérité du jour.">
 <title>Jours Propres</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,18 +11,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,600&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #0c0b0a;
-  --surface: #161412;
-  --fg: #f4f0ea;
-  --muted: #a39b92;
-  --line: #2c2824;
-  --good: #9cba7a;
-  --bad: #e15a4a;
-  --warm: #c4a574;
+  --bg: #07110c;
+  --surface: #102117;
+  --fg: #e7f6df;
+  --muted: #93b39a;
+  --line: #1e3a2a;
+  --good: #8fef78;
+  --bad: #e06b58;
+  --warm: #b07cff;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: Outfit, "Avenir Next", sans-serif; }
+html, body { margin: 0; min-height: 100%; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; background: radial-gradient(120% 70% at 50% -10%, color-mix(in srgb, #6a3dff 28%, transparent), transparent 55%), var(--bg); color: var(--fg); font-family: Outfit, "Avenir Next", sans-serif; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }
 button:disabled { cursor: default; }
@@ -49,7 +49,7 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .dot { width: .4rem; height: .4rem; border-radius: 99px; background: currentColor; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: .75rem .75rem 0; }
 .iconbtn { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 99px; }
-.heart { color: var(--bad); }
+.heart { color: #c8f58a; }
 .heart.quiet { color: var(--muted); }
 .heart.beat { animation: beat 1.12s ease-in-out infinite; transform-origin: center; }
 .pulse { animation: pulse 1.8s ease-in-out infinite; }
@@ -58,8 +58,8 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
 .capital { position: relative; text-align: center; padding: 1.4rem 0 1rem; }
 .capital .figure { font-family: Fraunces, Palatino, serif; font-size: clamp(3.2rem, 16vw, 4.6rem); letter-spacing: -.04em; line-height: .92; font-weight: 560; }
-.ember { position: absolute; left: 50%; top: 46%; width: min(88vw, 28rem); height: 12rem; transform: translate(-50%, -50%); filter: blur(18px); pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--bad) 70%, transparent), transparent 68%); opacity: .9; }
-.quiet-room .ember { background: radial-gradient(circle, color-mix(in srgb, var(--good) 32%, transparent), transparent 70%); opacity: .5; }
+.ember { position: absolute; left: 50%; top: 46%; width: min(88vw, 28rem); height: 12rem; transform: translate(-50%, -50%); filter: blur(18px); pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, #b6ff6a 62%, transparent), color-mix(in srgb, #7a4dff 28%, transparent) 46%, transparent 72%); opacity: .9; }
+.quiet-room .ember { background: radial-gradient(circle, color-mix(in srgb, #3ecf8e 36%, transparent), transparent 70%); opacity: .45; }
 .sting .ember { animation: flare .7s ease-out 2; }
 .toggle { width: 100%; min-height: 4rem; display: flex; align-items: center; gap: .75rem; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: .75rem 1rem; margin-bottom: .5rem; }
 .toggle.on { border-color: var(--good); color: var(--fg); }
@@ -71,25 +71,25 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 input[type="range"] { width: 100%; accent-color: var(--warm); }
 select, .field { width: 100%; height: 3rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--surface); padding: 0 .8rem; }
 .consigne { background: color-mix(in srgb, var(--warm) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warm) 48%, transparent); border-radius: 1rem; padding: 1rem; }
-.verdict { position: sticky; bottom: 5.2rem; z-index: 5; background: var(--bg); padding-top: .4rem; }
+.verdict { position: static; margin-top: 1.4rem; }
 .cta { width: 100%; height: 3.5rem; border-radius: 99px; font-weight: 500; }
-.cta.good { background: var(--good); color: #14120e; }
+.cta.good { background: var(--good); color: #07110c; }
 .cta.bad { background: var(--bad); color: var(--fg); }
-.cta.ink { background: var(--fg); color: #14120e; }
+.cta.ink { background: var(--fg); color: #07110c; }
 .ghost { height: 3rem; width: 100%; border-radius: 99px; border: 1px solid var(--bad); color: var(--bad); }
-.whisper { position: fixed; z-index: 25; left: 50%; bottom: 6.2rem; width: min(22rem, calc(100% - 2rem)); transform: translateX(-50%); text-align: center; pointer-events: none; font-family: Fraunces, Palatino, serif; font-size: 1.35rem; line-height: 1.2; }
+.whisper { display: none; }
 .sheet, .panel { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 72%, transparent); display: flex; align-items: flex-end; justify-content: center; }
-.panel { background: var(--bg); align-items: stretch; }
+.panel { background: var(--bg); align-items: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .sheet box, .card { width: 100%; max-width: 28rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1.4rem 1.4rem 0 0; padding: .4rem .4rem 1.6rem; }
 .panel .card { background: var(--bg); border: 0; border-radius: 0; max-width: 28rem; margin: 0 auto; min-height: 100%; padding: 0 0 2rem; }
 .item { display: block; width: 100%; text-align: left; min-height: 3rem; padding: .7rem .8rem; border-radius: .8rem; }
 .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
 .dow { text-align: center; font-size: .72rem; color: var(--muted); }
-.day { aspect-ratio: 1; border-radius: .7rem; border: 1px solid transparent; background: #1c1916; color: var(--muted); font-size: .85rem; }
-.day.clean { background: color-mix(in srgb, var(--good) 78%, #14120e); color: #14120e; }
+.day { aspect-ratio: 1; border-radius: .7rem; border: 1px solid transparent; background: #122018; color: var(--muted); font-size: .85rem; }
+.day.clean { background: color-mix(in srgb, var(--good) 78%, #07110c); color: #07110c; }
 .day.fail, .day.missed { background: color-mix(in srgb, var(--bad) 78%, #14120e); color: #fff; }
-.day.mixed { background: linear-gradient(135deg, color-mix(in srgb, var(--good) 75%, #14120e) 50%, color-mix(in srgb, var(--bad) 75%, #14120e) 50%); color: #14120e; }
-.day.open { background: #2a2622; color: var(--fg); }
+.day.mixed { background: linear-gradient(135deg, color-mix(in srgb, var(--good) 75%, #07110c) 50%, color-mix(in srgb, var(--bad) 75%, #07110c) 50%); color: #07110c; }
+.day.open { background: #1c3326; color: var(--fg); }
 .day.today { box-shadow: inset 0 0 0 2px var(--fg); }
 .day:disabled { background: transparent; color: transparent; }
 .detail { margin-top: 1rem; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: var(--surface); }
@@ -103,7 +103,11 @@ select, .field { width: 100%; height: 3rem; border-radius: 1rem; border: 1px sol
 .lab span { display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .3rem; }
 .ref { font-size: .8rem; color: var(--muted); }
 .smoke, .grain { position: fixed; inset: 0; pointer-events: none; }
-.puff { position: absolute; border-radius: 99px; filter: blur(36px); background: radial-gradient(circle, color-mix(in srgb, var(--warm) 55%, transparent), transparent 68%); animation: rise 18s linear infinite; opacity: .4; }
+.puff { position: absolute; border-radius: 99px; filter: blur(42px); background: radial-gradient(circle, color-mix(in srgb, #7dff9a 48%, transparent), transparent 68%); animation: rise 18s linear infinite; opacity: .5; }
+.puff.haze { background: radial-gradient(circle, color-mix(in srgb, #8a5cff 62%, transparent), transparent 70%); opacity: .34; }
+.leaf { position: fixed; color: #b6ff7a; pointer-events: none; z-index: 0; }
+.leaf-a { width: min(74vw, 19rem); left: 50%; top: 6%; transform: translateX(-50%); opacity: .16; }
+.leaf-b { width: 9rem; right: -1.5rem; bottom: 16%; opacity: .09; transform: rotate(16deg); }
 .lit .puff { opacity: .72; }
 .p1 { width: 58vw; height: 42vh; left: -8%; bottom: -12%; }
 .p2 { width: 46vw; height: 36vh; right: -10%; bottom: -6%; animation-duration: 22s; animation-delay: -8s; }
@@ -154,7 +158,7 @@ const CARDS = [
   ["Les chiffres", "Vingt-deux euros trente par jour. Huit euros le gramme, zéro virgule un quinze par joint, treize euros le paquet.", "Tu touches à rien, l'appli tourne avec ça. Tu veux ajuster : Réglages, dix secondes."],
   ["T'as fumé", "Vingt-deux euros trente par jour, six cent soixante-huit par mois.", "C'est pas une opinion. C'est ta facture."],
   ["Trois cases", "Cannabis, clopes, feuilles. Tu coches ce que tu lâches, le chiffre monte.", "Pas de badge. Pas de médaille."],
-  ["Le soir", "Le verdict verrouille la journée. C'est là que tu te mens le plus facilement.", "Alors c'est là qu'on te demande la vérité."],
+  ["Le soir", "Le bouton en bas note la journée. Il fige les cases.", "Tant que tu n'as pas appuyé, tu peux encore changer. Après, c'est écrit."],
   ["Trois sur cinq", "Ton humeur tombe, une consigne s'affiche.", "Pas un psy. Une phrase."],
   ["Le chrono", "Appuie sur Commencer. Il démarre tout de suite, même si tu fumes encore.", "Chaque jour sans coche, c'est vingt-deux euros trente de plus qui s'en vont."],
   ["Ton cœur", "Dès que tu entres, il se met à battre.", "Pas pour te faire peur. Pour te rappeler que c'est réel."],
@@ -444,20 +448,7 @@ const audio = (() => {
       osc.start(t); osc.stop(t + 0.27);
     });
   }
-  function say(text) {
-    if (!state.settings.sound || !window.speechSynthesis) return false;
-    try {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "fr-FR"; utter.rate = 0.88; utter.pitch = 0.68; utter.volume = 1;
-      const voices = speechSynthesis.getVoices();
-      const voice = voices.find((v) => v.lang.toLowerCase().startsWith("fr") && /thomas|paul|hugues|male|denis|daniel/i.test(v.name))
-        || voices.find((v) => v.lang.toLowerCase().startsWith("fr"));
-      if (voice) utter.voice = voice;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(utter);
-      return true;
-    } catch { return false; }
-  }
+  function say() { return false; }
   function buzz(pattern) { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } }
   return {
     start() {
@@ -548,7 +539,7 @@ function heart(beating, quiet) {
   return `<button class="iconbtn heart ${quiet ? "quiet" : ""} ${beating ? "beat" : ""}" data-act="actions" aria-label="Actions et consignes"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 20s-7-4.35-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.65-7 9-7 9z" fill="currentColor"/></svg></button>`;
 }
 function atmosphere(lit) {
-  return `<div class="smoke ${lit ? "lit" : ""}" aria-hidden><div class="puff p1"></div><div class="puff p2"></div><div class="puff p3"></div></div><div class="grain"></div>`;
+  return `<svg class="leaf leaf-a" viewBox="0 0 200 240" aria-hidden><g fill="currentColor"><ellipse cx="100" cy="78" rx="18" ry="58"/><ellipse cx="100" cy="88" rx="16" ry="50" transform="rotate(-28 100 110)"/><ellipse cx="100" cy="88" rx="16" ry="50" transform="rotate(28 100 110)"/><ellipse cx="100" cy="98" rx="13" ry="42" transform="rotate(-54 100 120)"/><ellipse cx="100" cy="98" rx="13" ry="42" transform="rotate(54 100 120)"/><ellipse cx="100" cy="112" rx="11" ry="34" transform="rotate(-78 100 130)"/><ellipse cx="100" cy="112" rx="11" ry="34" transform="rotate(78 100 130)"/><rect x="94" y="118" width="12" height="78" rx="6"/></g></svg><svg class="leaf leaf-b" viewBox="0 0 200 240" aria-hidden><g fill="currentColor"><ellipse cx="100" cy="78" rx="18" ry="58"/><ellipse cx="100" cy="88" rx="16" ry="50" transform="rotate(-28 100 110)"/><ellipse cx="100" cy="88" rx="16" ry="50" transform="rotate(28 100 110)"/><ellipse cx="100" cy="98" rx="13" ry="42" transform="rotate(-54 100 120)"/><ellipse cx="100" cy="98" rx="13" ry="42" transform="rotate(54 100 120)"/><rect x="94" y="118" width="12" height="78" rx="6"/></g></svg><div class="smoke ${lit ? "lit" : ""}" aria-hidden><div class="puff haze p1"></div><div class="puff p2"></div><div class="puff p3"></div></div><div class="grain"></div>`;
 }
 function nav() {
   const item = (id, label, icon) => `<button class="tab ${ui.tab === id ? "on" : ""}" data-act="tab" data-tab="${id}">${icon}<span>${label}</span></button>`;
@@ -590,7 +581,7 @@ function viewToday() {
       <label class="kicker" for="why">Pourquoi</label>
       <input id="why" class="why" maxlength="140" placeholder="Une ligne. La tienne." value="${esc(state.settings.why)}">
       <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${elapsed(state.startedAt, Date.now())}</p><p class="kicker">Chrono</p></div></div>
-      <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.6rem">Capital tenu</p><p class="serif bad num" style="font-size:1.5rem;margin:.6rem 0 0">− ${euro(all.spent)}</p><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · pas verrouillé"}</p></div>
+      <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.6rem">Capital tenu</p><p class="serif bad num" style="font-size:1.5rem;margin:.6rem 0 0">− ${euro(all.spent)}</p><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></div>
       ${toggles}
       <div style="margin-top:1rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
         <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
@@ -609,11 +600,10 @@ function viewToday() {
         ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
       </div>
       <div class="verdict">${locked
-        ? `<div class="detail"><p class="kicker">Verdict</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isFull(rec.off) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Verrouillée à ${clock(rec.lockedAt)}. Plus de retouche.</p></div>`
-        : `<button class="cta ${isFull(rec.off) ? "good" : "bad"}" data-act="lock">${isFull(rec.off) ? "Verrouiller la journée" : "Verrouiller — pas tenue"}</button>`}
+        ? `<div class="detail"><p class="kicker">Journée notée</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isFull(rec.off) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Figée à ${clock(rec.lockedAt)}. Les cases ne bougent plus.</p></div>`
+        : `<p class="kicker">Fin de journée</p><p class="muted" style="margin:.35rem 0 .8rem">À appuyer le soir. Ça enregistre les trois cases et les fige : après, tu ne peux plus les changer. La série ne continue que si les trois sont lâchées.</p><button class="cta ${isFull(rec.off) ? "good" : "bad"}" data-act="lock">${isFull(rec.off) ? "Noter la journée — tenue" : "Noter la journée — pas tenue"}</button>`}
       </div>
     </div>
-    ${ui.line ? `<p class="whisper" role="status">${esc(ui.line)}</p>` : ""}
     ${nav()}
   </div>`;
 }
@@ -707,7 +697,7 @@ function viewActions() {
     <div class="pad">${line ? `<p class="consigne">${esc(line)}</p>` : `<p class="muted">Le soir, tu ouvres ça avant d'allumer. C'est tout le levier.</p>`}
     <p class="kicker" style="margin-top:1.4rem">Aide</p><p class="muted">Gratuit, anonyme, 7j/7.</p>${help}
     <p class="kicker" style="margin-top:1.6rem">La pièce</p>
-    <p class="muted">Le cœur bat. Décrocher une case, c'est le briquet. Une journée ratée, c'est l'inspir et le troll.</p>
+    <p class="muted">Le cœur bat, la pièce fume. Pas de voix. Le troll, seulement si tu le demandes.</p>
     <button class="ghost" data-act="troll" style="margin-top:.8rem">Réécouter le troll</button>
     </div></div></div>`;
 }
@@ -829,8 +819,7 @@ app.addEventListener("click", (event) => {
     const next = !rec.off[id];
     patchToday({ off: { ...rec.off, [id]: next } });
     if (state.settings.sound) audio.toggle(id, next);
-    if (!next) flash(LINES[id], true);
-    else render();
+    render();
     return;
   } else if (act === "lock") {
     const key = todayKey();
@@ -841,7 +830,7 @@ app.addEventListener("click", (event) => {
     save();
     const kind = isFull(savedDay.off) ? "clean" : isNone(savedDay.off) ? "fail" : "mixed";
     if (state.settings.sound) audio.lock(kind);
-    flash(LINES[kind], kind !== "clean");
+    render();
     return;
   } else if (act === "adding") ui.adding = true;
   else if (act === "month") {
@@ -883,7 +872,7 @@ app.addEventListener("input", (event) => {
     const prev = rec.mood;
     const value = Number(node.value);
     patchToday({ mood: value });
-    if (prev > 3 && value <= 3 && state.settings.sound) { audio.mood(); flash(LINES.mood, false); return; }
+    if (prev > 3 && value <= 3 && state.settings.sound) audio.mood();
     render();
     return;
   }
