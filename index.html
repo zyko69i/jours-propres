@@ -1355,7 +1355,7 @@ setInterval(() => {
   const host = document.getElementById("live-charts");
   if (host && ui.tab === "curves" && state.startedAt && !ui.panel) host.innerHTML = liveCharts();
 }, 15000);
-globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => speechSynthesis.getVoices());
+globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => globalThis.speechSynthesis?.getVoices());
 </script>
 </body>
 </html>
