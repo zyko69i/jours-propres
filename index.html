@@ -336,7 +336,7 @@ function isNone(off) { return !off.cannabis && !off.cigs && !off.papers; }
 function costs(s) {
   const d = DEFAULTS;
   const same = ["pricePerGram","gramsPerDay","gramsPerJoint","jointsPerDay","packPrice","cigsPerPack","cigsPerDay","bookletPrice","sheetsPerBooklet"].every((k) => s[k] === d[k]);
-  if (same) return { cannabis: 12, cigs: 9.8, papers: 0.5, total: 22.3 };
+  if (same) return { cannabis: 12, cigs: 9.75, papers: 0.51, total: 22.26 };
   const cannabis = round2(Math.max(0, s.gramsPerDay) * Math.max(0, s.pricePerGram));
   const cigs = round2(Math.max(0, s.cigsPerDay) * (Math.max(0, s.packPrice) / Math.max(1, s.cigsPerPack)));
   const papers = round2((Math.max(0, s.jointsPerDay) * Math.max(0, s.bookletPrice)) / Math.max(1, s.sheetsPerBooklet));
@@ -1042,7 +1042,7 @@ function viewSettings() {
     <div class="pad">
       <div class="detail"><p class="kicker">Barème en cours</p><p class="serif num" style="font-size:2.4rem;margin:.2rem 0">${euro(bill.total)}</p><p class="muted">par jour · ${euro(month)} / mois · ${euro(year)} / an</p>
       <p>Cannabis ${euro(bill.cannabis)} · Clopes ${euro(bill.cigs)} · Feuilles ${euro(bill.papers)}</p>
-      <p class="ref">Défaut : 22,30 € / jour, 8 € le gramme, 0,115 g / joint, 13 joints, paquet 13 €, feuilles 1,25 € / 32.</p></div>
+      <p class="ref">Défaut : 22,26 € / jour, 8 € le gramme, 0,115 g / joint, 13 joints, paquet 13 €, feuilles 1,25 € / 32.</p></div>
       ${field("pricePerGram", "Prix du gramme", s.pricePerGram, "défaut 8 €")}
       ${field("gramsPerDay", "Grammes par jour", s.gramsPerDay, "défaut 1,5 g")}
       ${field("gramsPerJoint", "Grammes par joint", s.gramsPerJoint, "défaut 0,115 g")}
