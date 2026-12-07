@@ -871,10 +871,10 @@ function jointPrice(c) {
   const n = Math.max(1, state.settings.jointsPerDay || 1);
   return {
     cannabis: c.cannabis / n,
-    cigs: c.cigs / n,
+    cigs: Math.max(0, state.settings.packPrice) / Math.max(1, state.settings.cigsPerPack),
     papers: c.papers / n,
     grams: state.settings.gramsPerJoint,
-    cigsCount: state.settings.cigsPerDay / n,
+    cigsCount: 1,
   };
 }
 function jointsBetween(rec, from, to) {
