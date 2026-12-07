@@ -883,7 +883,7 @@ function jointsBetween(rec, from, to) {
   let n = 0;
   for (const stamp of log) {
     const t = jointTime(stamp);
-    if ((t > from || (from === startMs && t === startMs)) && t <= to) n += 1;
+    if (t >= from && t <= to) n += 1;
   }
   return n;
 }
