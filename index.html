@@ -258,11 +258,18 @@ function clockNow(ms = Date.now()) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 function realSpent(now = Date.now()) {
+  if (!state.startedAt) return 0;
+  const start = new Date(state.startedAt).getTime();
+  const end = Number(now);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
   const price = jointPrice(costs(state.settings));
   const unit = price.cannabis + price.cigs + price.papers;
   let n = 0;
   for (const rec of Object.values(state.days)) {
-    for (const entry of rec.jointAt || []) if (jointTime(entry) <= now) n += 1;
+    for (const entry of rec.jointAt || []) {
+      const stamp = jointTime(entry);
+      if (Number.isFinite(stamp) && stamp >= start && stamp <= end) n += 1;
+    }
   }
   return round2(n * unit);
 }
@@ -851,7 +858,7 @@ function accruedAt(atMs) {
     const cigsAmount = c.cigs * frac;
     if (off.cigs) { saved += cigsAmount; net.cigs += cigsAmount; }
     else { spent += cigsAmount; net.cigs -= cigsAmount; }
-    const real = key === today || Array.isArray(rec && rec.jointAt);
+    const real = key === today || (Array.isArray(rec && rec.jointAt) && rec.jointAt.length > 0);
     if (real) {
       if (off.cannabis) { saved += c.cannabis * frac; net.cannabis += c.cannabis * frac; }
       if (off.papers) { saved += c.papers * frac; net.papers += c.papers * frac; }
