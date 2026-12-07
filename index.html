@@ -1044,7 +1044,7 @@ function viewSettings() {
       ${field("cigsPerDay", "Cigarettes par jour", s.cigsPerDay, "défaut 15")}
       ${field("bookletPrice", "Prix du carnet", s.bookletPrice, "défaut 1,25 €")}
       ${field("sheetsPerBooklet", "Feuilles par carnet", s.sheetsPerBooklet, "défaut 32")}
-      <label class="lab"><span>Pourquoi</span><input id="why" class="field" maxlength="140" value="${esc(s.why)}"></label>
+      <label class="lab"><span>Pourquoi</span><input id="settings-why" class="field" maxlength="140" value="${esc(s.why)}"></label>
       ${customs}
       <button class="ghost" data-act="reset" style="margin-top:1.4rem">${ui.armed ? "Confirmer l'effacement" : "Tout effacer"}</button>
     </div></div></div>`;
@@ -1282,7 +1282,7 @@ app.addEventListener("submit", (event) => {
 });
 app.addEventListener("input", (event) => {
   const node = event.target;
-  if (node.id === "why") { updateSettings({ why: node.value }); return; }
+  if (node.id === "why" || node.id === "settings-why") { updateSettings({ why: node.value }); return; }
   if (node.id === "mood") {
     const rec = targetRec();
     const prev = rec.mood;
