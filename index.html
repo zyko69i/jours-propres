@@ -227,7 +227,7 @@ function load() {
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Format invalide");
     if (saved.settings != null && (typeof saved.settings !== "object" || Array.isArray(saved.settings))) throw new Error("Réglages invalides");
     if (saved.days != null && (typeof saved.days !== "object" || Array.isArray(saved.days))) throw new Error("Historique invalide");
-    return { startedAt: saved.startedAt || null, settings: { ...DEFAULTS, ...(saved.settings || {}) }, days: saved.days || {} };
+    return importedState({ startedAt: saved.startedAt || null, settings: { ...DEFAULTS, ...(saved.settings || {}) }, days: saved.days || {} });
   } catch {
     recoveryRaw = raw;
     storageIssue = "La sauvegarde locale est illisible. Elle est protégée : exporte-la avant de repartir sur une nouvelle base.";
