@@ -69,6 +69,7 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .legend { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; font-size: .9rem; margin: .35rem 0 .7rem; }
 .legend span { display: inline-flex; align-items: center; gap: .35rem; }
 .joints { margin: .2rem 0 1rem; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: .9rem 1rem; }
+.tag { display: flex; justify-content: space-between; gap: .6rem; border: 1px solid var(--line); border-radius: 999px; padding: .4rem .8rem; font-size: .85rem; margin-top: .35rem; }
 .stepper { display: flex; align-items: center; gap: .5rem; margin-top: .45rem; }
 .stepper button { width: 3rem; height: 3rem; border-radius: 99px; background: var(--fg); color: #07110c; font-size: 1.5rem; }
 .stepper button:disabled { opacity: .4; }
@@ -226,6 +227,15 @@ function eachKey(from, to) {
   return out;
 }
 function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null, jointAt: [] }; }
+function jointTime(entry) { return typeof entry === "number" ? entry : entry.t; }
+function jointTag(entry) {
+  if (typeof entry === "number") return { t: entry, mood: 0, trigger: "" };
+  return { t: entry.t, mood: Number(entry.mood) || 0, trigger: entry.trigger || "" };
+}
+function clockHm(t) {
+  const d = new Date(t);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 function isFull(off) { return off.cannabis && off.cigs && off.papers; }
 function isNone(off) { return !off.cannabis && !off.cigs && !off.papers; }
 function costs(s) {
@@ -606,17 +616,13 @@ function viewToday() {
           <button type="button" data-act="joints" data-dir="1" aria-label="Ajouter un joint">+</button>
         </div>
         <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cigs)} <span style="color:#f0b429">clopes</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
-        <p class="muted">Un joint, c'est les trois : ${Number(state.settings.gramsPerJoint).toLocaleString("fr-FR")} g de shit, ${Number(state.settings.cigsPerDay / Math.max(1, state.settings.jointsPerDay)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} clope, 1 feuille. La courbe réelle descend ensemble.</p>
-      </div>
-      ${toggles}
-      <div style="margin-top:1rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
+        <p class="muted">Un joint, c'est les trois : ${Number(state.settings.gramsPerJoint).toLocaleString("fr-FR")} g de shit, ${Number(state.settings.cigsPerDay / Math.max(1, state.settings.jointsPerDay)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} clope, 1 feuille.</p>
+        <p class="kicker" style="margin-top:1rem">Étiquette du prochain</p>
         <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
         <input id="mood" type="range" min="1" max="5" step="1" value="${rec.mood}">
         <div class="row muted" style="font-size:.75rem"><span>Bas</span><span>Haut</span></div>
-      </div>
-      ${line ? `<p class="consigne">${esc(line)}</p>` : ""}
-      <div style="margin-top:.6rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
-        <label class="kicker" for="trigger">Déclencheur</label>
+        ${line ? `<p class="consigne">${esc(line)}</p>` : ""}
+        <label class="kicker" for="trigger" style="display:block;margin-top:.7rem">Déclencheur</label>
         <select id="trigger" style="margin-top:.4rem">
           <option value="" ${rec.trigger ? "" : "selected"}>Pas encore nommé</option>
           <optgroup label="Situations">${opts(SITUATIONS)}</optgroup>
@@ -624,7 +630,10 @@ function viewToday() {
           ${state.settings.customTriggers.length ? `<optgroup label="Les tiens">${opts(state.settings.customTriggers)}</optgroup>` : ""}
         </select>
         ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
+        <p class="muted">Ça part sur l'étiquette du joint que tu ajoutes.</p>
+        ${((rec.jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
       </div>
+      ${toggles}
       <div class="verdict">${locked
         ? `<div class="detail"><p class="kicker">Journée notée</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isFull(rec.off) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Figée à ${clock(rec.lockedAt)}. Les cases ne bougent plus.</p></div>`
         : `<p class="kicker">Fin de journée</p><p class="muted" style="margin:.35rem 0 .8rem">À appuyer le soir. Ça enregistre les trois cases et les fige : après, tu ne peux plus les changer. La série ne continue que si les trois sont lâchées.</p><button class="cta ${isFull(rec.off) ? "good" : "bad"}" data-act="lock">${isFull(rec.off) ? "Noter la journée — tenue" : "Noter la journée — pas tenue"}</button>`}
@@ -660,6 +669,7 @@ function viewCal() {
     const labels = { before: "Avant le chrono", future: "Pas encore", open: "En cours", clean: "Propre", mixed: "Incomplète", fail: "Ratée", missed: "Sans verdict" };
     detail = `<div class="detail"><p class="kicker">${esc(longDate(ui.picked))}</p><p class="serif" style="font-size:1.6rem;margin:.2rem 0">${labels[st]}</p>
       <p>Humeur ${rec?.mood ?? "—"} · ${esc(rec?.trigger || "pas de déclencheur")}</p>
+      ${((rec?.jointAt || []).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
       <p class="muted">${euro(money.saved)} tenus, ${euro(money.spent)} partis${rec?.lockedAt ? ` · verdict ${clock(rec.lockedAt)}` : ""}</p></div>`;
   }
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
@@ -701,7 +711,7 @@ function jointsBetween(rec, from, to) {
   const log = rec && rec.jointAt;
   if (!log || !log.length) return 0;
   let n = 0;
-  for (const stamp of log) if (stamp > from && stamp <= to) n += 1;
+  for (const stamp of log) if (jointTime(stamp) > from && jointTime(stamp) <= to) n += 1;
   return n;
 }
 function accruedAt(atMs) {
@@ -748,7 +758,7 @@ function livePack(now = new Date()) {
   const step = Math.max(1, Math.ceil(total / 180));
   const stamps = new Set([startMs, endMs]);
   for (let m = 0; m <= total; m += step) stamps.add(Math.min(endMs, startMs + m * 60000));
-  for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) if (stamp >= startMs && stamp <= endMs) stamps.add(stamp);
+  for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) { const t = jointTime(stamp); if (t >= startMs && t <= endMs) stamps.add(t); }
   const points = [...stamps].sort((a, b) => a - b).map((stamp) => {
     const acc = accruedAt(stamp);
     return { label: stamp === startMs ? "0" : minuteLabel(startMs, stamp), saved: round2(acc.saved), spentLine: round2(-acc.spent), cannabis: round2(acc.cannabis), cigs: round2(acc.cigs), papers: round2(acc.papers) };
@@ -761,10 +771,10 @@ function realPack(now = new Date()) {
   const startMs = new Date(state.startedAt).getTime();
   const endMs = now.getTime();
   const stamps = new Set([startMs, endMs]);
-  for (const rec of Object.values(state.days)) for (const t of (rec.jointAt || [])) if (t >= startMs && t <= endMs) stamps.add(t);
+  for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) { const t = jointTime(stamp); if (t >= startMs && t <= endMs) stamps.add(t); }
   const countAt = (t) => {
     let n = 0;
-    for (const rec of Object.values(state.days)) for (const x of (rec.jointAt || [])) if (x >= startMs && x <= t) n += 1;
+    for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) { const x = jointTime(stamp); if (x >= startMs && x <= t) n += 1; }
     return n;
   };
   return [...stamps].sort((a, b) => a - b).map((t) => {
@@ -798,7 +808,8 @@ function liveCharts() {
     ${chartSvg(points, [{ key: "saved", color: "#8fef78" }, { key: "spentLine", color: "#e06b58" }], "Gain et déficit")}
     ${axis}
     <p class="kicker">Courbe réelle</p>
-    <p class="muted">${(() => { const n = ((state.days[todayKey()] || {}).jointAt || []).length; const price = jointPrice(costs(state.settings)); return n + " joint" + (n > 1 ? "s" : "") + " · 1 joint = " + Number(price.grams).toLocaleString("fr-FR") + " g de shit · " + Number(price.cigsCount).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " clope · 1 feuille"; })()}</p>
+    <p class="muted">${(() => { const tags = ((state.days[todayKey()] || {}).jointAt || []).map(jointTag); const price = jointPrice(costs(state.settings)); return tags.length + " joint" + (tags.length > 1 ? "s" : "") + " · 1 joint = " + Number(price.grams).toLocaleString("fr-FR") + " g de shit · " + Number(price.cigsCount).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " clope · 1 feuille"; })()}</p>
+    ${((state.days[todayKey()] || {}).jointAt || []).map(jointTag).slice().reverse().slice(0, 6).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join("")}
     ${(() => { const real = realPack(new Date()); const row = (key, color, name, id) => { const lastR = real[real.length - 1]; const mid = real[Math.floor(real.length / 2)]; return `<div class="legend" style="color:${color};margin-top:.9rem"><span>${icon(id)} ${name}</span><span class="serif num" style="margin-left:auto">${euro(lastR[key])}</span></div>${chartSvg(real, [{ key, color }], name, 130)}<p class="muted" style="display:flex;justify-content:space-between;font-size:.75rem;margin:.2rem 0 .2rem"><span>${esc(real[0].label)}</span><span>${esc(mid.label)}</span><span>${esc(lastR.label)}</span></p>`; }; return row("shit", "#8fef78", "Shit", "cannabis") + row("clope", "#f0b429", "Clopes", "cigs") + row("feuille", "#c9a6ff", "Feuilles", "papers"); })()}
     <p class="muted">Les trois courbes sont le même joint. Elles descendent ensemble, chacune à son échelle.</p>`;
 }
@@ -893,7 +904,7 @@ function setJoints(count) {
   const log = Array.isArray(prev.jointAt) ? prev.jointAt.slice() : [];
   const n = Math.max(0, Math.min(200, Math.floor(Number.isFinite(count) ? count : 0)));
   const now = Date.now();
-  if (n > log.length) { for (let i = log.length; i < n; i++) log.push(now + i); }
+  if (n > log.length) { for (let i = log.length; i < n; i++) log.push({ t: now + i, mood: prev.mood, trigger: prev.trigger }); }
   else log.length = n;
   state.days[key] = { ...prev, jointAt: log };
   save();
@@ -901,7 +912,14 @@ function setJoints(count) {
 function patchToday(patch) {
   const key = todayKey();
   const prev = state.days[key] || blankDay();
-  if (prev.lockedAt) return;
+  if (prev.lockedAt) {
+    const next = { ...prev };
+    if (typeof patch.mood === "number") next.mood = patch.mood;
+    if (typeof patch.trigger === "string") next.trigger = patch.trigger;
+    state.days[key] = next;
+    save();
+    return;
+  }
   state.days[key] = { ...prev, ...patch, off: patch.off ? { ...prev.off, ...patch.off } : prev.off, lockedAt: null };
   save();
 }
