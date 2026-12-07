@@ -380,14 +380,8 @@ function streak(now = new Date()) {
 }
 function totals(now = new Date()) {
   if (!state.startedAt) return { saved: 0, spent: 0 };
-  const c = costs(state.settings);
-  const today = todayKey(now);
-  let saved = 0, spent = 0;
-  for (const key of eachKey(todayKey(new Date(state.startedAt)), today)) {
-    const money = split(offFor(key, today, state.days[key]), c);
-    saved += money.saved; spent += money.spent;
-  }
-  return { saved: round2(saved), spent: round2(spent) };
+  const accrued = accruedAt(now.getTime());
+  return { saved: round2(accrued.saved), spent: round2(accrued.spent) };
 }
 function series(now = new Date()) {
   const c = costs(state.settings);
