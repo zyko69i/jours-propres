@@ -70,11 +70,14 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .legend span { display: inline-flex; align-items: center; gap: .35rem; }
 .joints { margin: .2rem 0 1rem; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: .9rem 1rem; }
 .tag { display: flex; justify-content: space-between; gap: .6rem; border: 1px solid var(--line); border-radius: 999px; padding: .4rem .8rem; font-size: .85rem; margin-top: .35rem; }
-.stepper { display: flex; align-items: center; gap: .5rem; margin-top: .45rem; }
-.stepper button { min-width: 4.6rem; height: 3rem; padding: 0 .8rem; border-radius: 99px; background: var(--fg); color: #07110c; font-size: .85rem; }
-.tag button { background: none; color: var(--bad); font-size: .8rem; }
-.stepper button:disabled { opacity: .4; }
-.stepper input { flex: 1; text-align: center; font-family: Fraunces, Palatino, serif; font-size: 2rem; height: 3rem; }
+.spin { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: .55rem; }
+.spin .count { font-family: Fraunces, Palatino, serif; font-size: 3.4rem; margin: 0; min-width: 2ch; text-align: center; line-height: 1; }
+.spin .face { font-family: Fraunces, Palatino, serif; font-size: 1.7rem; margin: 0; min-width: 2ch; text-align: center; }
+.spin button { width: 3.1rem; height: 3.1rem; border-radius: 99px; border: 1px solid var(--good); color: var(--good); background: transparent; font-size: 1.6rem; line-height: 1; }
+.spin button.up { background: var(--good); color: #07110c; border-color: var(--good); }
+.spin button:disabled { opacity: .35; }
+.spin.small button { width: 2.4rem; height: 2.4rem; font-size: 1.25rem; }
+.addlabel { text-align: center; color: var(--good); letter-spacing: .16em; text-transform: uppercase; font-size: .72rem; margin: .15rem 0 0; }
 .ember { position: absolute; left: 50%; top: 46%; width: min(88vw, 28rem); height: 12rem; transform: translate(-50%, -50%); filter: blur(18px); pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, #b6ff6a 62%, transparent), color-mix(in srgb, #7a4dff 28%, transparent) 46%, transparent 72%); opacity: .9; }
 .quiet-room .ember { background: radial-gradient(circle, color-mix(in srgb, #3ecf8e 36%, transparent), transparent 70%); opacity: .45; }
 .sting .ember { animation: flare .7s ease-out 2; }
@@ -204,7 +207,7 @@ const LINES = {
   start: "Ça bat. Même si tu fumes encore.",
 };
 
-const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false };
+const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false, when: null };
 let state = load();
 const app = document.getElementById("app");
 
@@ -705,13 +708,30 @@ function viewToday() {
       <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${clockNow()}</p><p class="kicker">Heure actuelle</p><p class="muted" data-elapsed style="font-size:.75rem">depuis le clic ${elapsed(state.startedAt, Date.now())}</p></div></div>
       <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.35rem;color:var(--fg)">Capital tenu</p><p class="serif bad num" data-deficit style="font-size:1.8rem;margin:.8rem 0 0">− ${euro(realSpent())}</p><p class="kicker">Déficit réel</p><p class="muted">À cette seconde, les joints notés. Pas la journée entière.</p><details class="info"><summary>Infos</summary><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></details></div>
       <div class="joints">
-        <p class="kicker">Noter un joint · <span data-clock>${clockNow()}</span></p>
-        <div class="stepper">
-          <button type="button" data-act="joints" data-dir="-1" ${((state.days[todayKey()] || {}).jointAt || []).length ? "" : "disabled"} aria-label="Casser le dernier joint">Casser</button>
-          <input id="joints" inputmode="numeric" value="${((state.days[todayKey()] || {}).jointAt || []).length}" aria-label="Nombre de joints roulés">
-          <button type="button" data-act="joints" data-dir="1" aria-label="Noter un joint à cette heure">Noter</button>
+        <p class="addlabel">Ajouter</p>
+        <div class="spin">
+          <button type="button" class="down" data-act="joints" data-dir="-1" ${((state.days[targetKey()] || {}).jointAt || []).length ? "" : "disabled"} aria-label="Descendre">−</button>
+          <p class="count">${((state.days[targetKey()] || {}).jointAt || []).length}</p>
+          <button type="button" class="up" data-act="joints" data-dir="1" aria-label="Ajouter un joint">+</button>
         </div>
-        <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cigs)} <span style="color:#f0b429">clopes</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
+        <p class="kicker" style="text-align:center;margin-top:1rem">Heure du joint</p>
+        <div class="spin small">
+          <button type="button" data-act="wheel" data-part="hour" data-dir="-1" aria-label="Heure précédente">−</button>
+          <p class="face">${pad(wheelNow().hour)}</p>
+          <button type="button" data-act="wheel" data-part="hour" data-dir="1" aria-label="Heure suivante">+</button>
+          <span class="muted">h</span>
+          <button type="button" data-act="wheel" data-part="minute" data-dir="-1" aria-label="Minutes précédentes">−</button>
+          <p class="face">${pad(wheelNow().minute)}</p>
+          <button type="button" data-act="wheel" data-part="minute" data-dir="1" aria-label="Minutes suivantes">+</button>
+        </div>
+        <div class="spin small">
+          <button type="button" data-act="wheel" data-part="day" data-dir="1" aria-label="Jour plus tôt">‹</button>
+          <p class="face" style="min-width:8ch;font-size:1.15rem">${dayWord(wheelNow().day)}</p>
+          <button type="button" data-act="wheel" data-part="day" data-dir="-1" aria-label="Jour plus près">›</button>
+        </div>
+        <p class="muted" style="text-align:center">Recule l'heure si t'avais pas le téléphone. Le + pose le joint à ce moment-là.</p>
+        ${ui.when ? `<button class="muted" data-act="nowheel" style="display:block;margin:.4rem auto 0;color:var(--good)">Revenir à maintenant</button>` : ""}
+        <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[targetKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[targetKey()] || {}).jointAt || []).length) * jointPrice(bill).cigs)} <span style="color:#f0b429">clopes</span> · ${euro((((state.days[targetKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
         <p class="muted">Un joint, c'est les trois : ${Number(state.settings.gramsPerJoint).toLocaleString("fr-FR")} g de shit, ${Number(state.settings.cigsPerDay / Math.max(1, state.settings.jointsPerDay)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} clope, 1 feuille.</p>
         <p class="kicker" style="margin-top:1rem">Étiquette du prochain</p>
         <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
@@ -726,9 +746,9 @@ function viewToday() {
           ${state.settings.customTriggers.length ? `<optgroup label="Les tiens">${opts(state.settings.customTriggers)}</optgroup>` : ""}
         </select>
         ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
-        <p class="muted">Noter pose l'heure du chrono. Casser retire ce joint.</p>
+        <p class="muted">Le − descend, le + ajoute. Rien à taper.</p>
         <p class="muted">${esc(jointMoments().line)}</p>
-        ${((rec.jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span><button type="button" data-act="casser" data-t="${tag.t}">Casser</button></p>`).join(""))}
+        ${(((state.days[targetKey()] || {}).jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
       </div>
       ${toggles}
       <div class="verdict">${locked
@@ -996,14 +1016,35 @@ function render() {
   if (state.startedAt) audio.setLit(lit);
 }
 
+function wheelNow() {
+  if (ui.when) return ui.when;
+  const n = new Date();
+  return { day: 0, hour: n.getHours(), minute: n.getMinutes() };
+}
+function dayWord(n) { return n === 0 ? "Aujourd'hui" : n === 1 ? "Hier" : "Il y a " + n + " j"; }
+function targetDate() {
+  const w = wheelNow();
+  const d = new Date();
+  d.setDate(d.getDate() - w.day);
+  d.setHours(w.hour, w.minute, 0, 0);
+  if (d.getTime() > Date.now()) d.setTime(Date.now());
+  return d;
+}
+function targetKey() { return todayKey(targetDate()); }
 function setJoints(count) {
-  const key = todayKey();
+  const key = targetKey();
   const prev = state.days[key] || blankDay();
+  const form = todayRec();
   const log = Array.isArray(prev.jointAt) ? prev.jointAt.slice() : [];
   const n = Math.max(0, Math.min(200, Math.floor(Number.isFinite(count) ? count : 0)));
-  const now = Date.now();
-  if (n > log.length) { for (let i = log.length; i < n; i++) log.push({ t: now + i, mood: prev.mood, trigger: prev.trigger }); }
-  else log.length = n;
+  const at = targetDate().getTime();
+  if (n > log.length) {
+    let added = 0;
+    for (let i = log.length; i < n; i++) {
+      log.push({ t: Math.min(Date.now(), at + added * 1000), mood: form.mood, trigger: form.trigger });
+      added += 1;
+    }
+  } else log.length = n;
   state.days[key] = { ...prev, jointAt: log };
   save();
 }
@@ -1070,9 +1111,21 @@ app.addEventListener("click", (event) => {
     a.click();
     return;
   } else if (act === "troll") { audio.start(); audio.lock("fail"); return; }
-  else if (act === "casser") { dropJoint(Number(node.dataset.t)); render(); return; }
-  else if (act === "joints") {
-    const n = (todayRec().jointAt || []).length;
+  else if (act === "nowheel") { ui.when = null; render(); return; }
+  else if (act === "wheel") {
+    const dir = Number(node.dataset.dir || 0);
+    const part = node.dataset.part;
+    if (!ui.when) {
+      const n = new Date();
+      ui.when = { day: 0, hour: n.getHours(), minute: n.getMinutes() };
+    }
+    if (part === "hour") ui.when.hour = (ui.when.hour + dir + 24) % 24;
+    if (part === "minute") ui.when.minute = (ui.when.minute + dir * 5 + 60) % 60;
+    if (part === "day") ui.when.day = Math.max(0, Math.min(14, ui.when.day + dir));
+    render();
+    return;
+  } else if (act === "joints") {
+    const n = ((state.days[targetKey()] || {}).jointAt || []).length;
     setJoints(n + Number(node.dataset.dir || 0));
     render();
     return;
@@ -1131,7 +1184,6 @@ app.addEventListener("submit", (event) => {
 app.addEventListener("input", (event) => {
   const node = event.target;
   if (node.id === "why") { updateSettings({ why: node.value }); return; }
-  if (node.id === "joints") { setJoints(num(node.value)); render(); return; }
   if (node.id === "mood") {
     const rec = todayRec();
     const prev = rec.mood;
