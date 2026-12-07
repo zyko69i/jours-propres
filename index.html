@@ -793,15 +793,15 @@ function viewToday() {
         <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${target.mood}</span></div>
         <input id="mood" type="range" min="1" max="5" step="1" value="${target.mood}" ${targetLocked ? "disabled" : ""}>
         <div class="row muted" style="font-size:.75rem"><span>Bas</span><span>Haut</span></div>
-        ${line ? `<p class="consigne ${rec.mood >= 4 ? "calm" : ""}">${esc(line)}</p>` : ""}
+        ${line ? `<p class="consigne ${target.mood >= 4 ? "calm" : ""}">${esc(line)}</p>` : ""}
         <label class="kicker" for="trigger" style="display:block;margin-top:.7rem">Déclencheur</label>
         <select id="trigger" style="margin-top:.4rem" ${targetLocked ? "disabled" : ""}>
-          <option value="" ${rec.trigger ? "" : "selected"}>Pas encore nommé</option>
+          <option value="" ${target.trigger ? "" : "selected"}>Pas encore nommé</option>
           <optgroup label="Situations">${opts(SITUATIONS)}</optgroup>
           <optgroup label="États">${opts(STATES)}</optgroup>
           ${state.settings.customTriggers.length ? `<optgroup label="Les tiens">${opts(state.settings.customTriggers)}</optgroup>` : ""}
         </select>
-        ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
+        ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem" ${targetLocked ? "disabled" : ""}>Ajouter un déclencheur</button>`}
         <button type="button" class="cta good" data-act="save" ${ui.batch && !targetLocked ? "" : "disabled"} style="margin-top:1rem">Enregistrer${ui.batch > 1 ? " " + ui.batch + " joints" : ""}</button>
         ${targetLocked ? '<p class="muted" style="text-align:center">Journée verrouillée : historique et joints figés.</p>' : ""}
         <p class="muted" style="text-align:center">Un par un, dans le déficit et les courbes. ${((state.days[targetKey()] || {}).jointAt || []).length} déjà dans le calcul.</p>
@@ -1276,7 +1276,8 @@ app.addEventListener("submit", (event) => {
   if (!list.some((item) => item.toLowerCase() === label.toLowerCase())) {
     state.settings.customTriggers = [...list, label];
   }
-  patchToday({ trigger: label });
+  if (targetRec().lockedAt) { ui.adding = false; render(); return; }
+  patchTargetDay({ trigger: label });
   ui.adding = false;
   render();
 });
