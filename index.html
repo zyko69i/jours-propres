@@ -273,7 +273,7 @@ function importedState(parsed) {
   for (const [key, rec] of Object.entries(saved.days)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !rec || typeof rec !== "object" || Array.isArray(rec)) throw new Error("Une journée de l'historique est invalide.");
     if (rec.jointAt !== undefined && (!Array.isArray(rec.jointAt) || !rec.jointAt.every((entry) => typeof entry === "number" ? Number.isFinite(entry) : entry && typeof entry === "object" && Number.isFinite(Number(entry.t))))) throw new Error("Une entrée de joint est invalide pour le " + key + ".");
-    if (rec.off !== undefined && (!rec.off || typeof rec.off !== "object" || Array.isArray(rec.off))) throw new Error("Les cases d'une journée sont invalides pour le " + key + ".");
+    if (!rec.off || typeof rec.off !== "object" || Array.isArray(rec.off) || !["cannabis","cigs","papers"].every((id) => typeof rec.off[id] === "boolean")) throw new Error("Les trois cases d'une journée sont absentes ou invalides pour le " + key + ".");
   }
   return { startedAt: saved.startedAt || null, settings: { ...DEFAULTS, ...saved.settings }, days: saved.days };
 }
