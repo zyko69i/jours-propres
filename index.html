@@ -868,23 +868,21 @@ function minuteLabel(startMs, t) {
   return `${d.getDate()}/${d.getMonth() + 1} ${hm}`;
 }
 function jointPrice(c) {
-  const n = Math.max(1, state.settings.jointsPerDay || 1);
   return {
-    cannabis: c.cannabis / n,
+    cannabis: Math.max(0, state.settings.gramsPerJoint) * Math.max(0, state.settings.pricePerGram),
     cigs: Math.max(0, state.settings.packPrice) / Math.max(1, state.settings.cigsPerPack),
-    papers: c.papers / n,
+    papers: Math.max(0, state.settings.bookletPrice) / Math.max(1, state.settings.sheetsPerBooklet),
     grams: state.settings.gramsPerJoint,
     cigsCount: 1,
   };
 }
-function jointsBetween(rec, from, to) {
+function jointsBetween(rec, from, to, includeEnd = false) {
   const log = rec && rec.jointAt;
   if (!log || !log.length) return 0;
-  const startMs = new Date(state.startedAt).getTime();
   let n = 0;
   for (const stamp of log) {
     const t = jointTime(stamp);
-    if (t >= from && t <= to) n += 1;
+    if (t >= from && (t < to || (includeEnd && t === to))) n += 1;
   }
   return n;
 }
@@ -907,7 +905,7 @@ function accruedAt(atMs) {
     const cigsAmount = c.cigs * frac;
     const real = key === today || (Array.isArray(rec && rec.jointAt) && rec.jointAt.length > 0);
     if (real) {
-      const count = jointsBetween(rec, a, b);
+      const count = jointsBetween(rec, a, b, b === endMs);
       const jointCigs = count * price.cigs;
       if (off.cigs) {
         const cigsSaved = Math.max(0, cigsAmount - jointCigs);
