@@ -331,6 +331,7 @@ function dropJoint(t) {
   save();
 }
 function isFull(off) { return off.cannabis && off.cigs && off.papers; }
+function isCleanDay(rec) { return isFull(rec?.off || {}) && !(Array.isArray(rec?.jointAt) && rec.jointAt.length > 0); }
 function isNone(off) { return !off.cannabis && !off.cigs && !off.papers; }
 function costs(s) {
   const d = DEFAULTS;
@@ -355,7 +356,7 @@ function statusFor(key, today, start, rec) {
   if (key > today) return "future";
   if (key === today && !rec?.lockedAt) return "open";
   if (!rec?.lockedAt) return "missed";
-  if (isFull(rec.off)) return "clean";
+  if (isCleanDay(rec)) return "clean";
   if (isNone(rec.off)) return "fail";
   return "mixed";
 }
@@ -365,14 +366,14 @@ function streak(now = new Date()) {
   const today = todayKey(now);
   let cursor = today;
   const rec = state.days[today];
-  if (!rec?.lockedAt || !isFull(rec.off)) {
+  if (!rec?.lockedAt || !isCleanDay(rec)) {
     if (today <= start) return 0;
     cursor = shiftKey(today, -1);
   }
   let n = 0;
   while (cursor >= start) {
     const day = state.days[cursor];
-    if (!day?.lockedAt || !isFull(day.off)) break;
+    if (!day?.lockedAt || !isCleanDay(day)) break;
     n += 1;
     cursor = shiftKey(cursor, -1);
   }
@@ -395,7 +396,7 @@ function series(now = new Date()) {
     const money = split(off, c);
     saved = round2(saved + money.saved);
     spent = round2(spent + money.spent);
-    const green = isFull(off) && (Boolean(rec?.lockedAt) || key === today);
+    const green = isCleanDay(rec) && (Boolean(rec?.lockedAt) || key === today);
     const d = parseKey(key);
     points.push({ key, label: `${d.getDate()}/${d.getMonth() + 1}`, saved, spentLine: -spent, bar: green ? money.saved : money.spent, clean: green });
   }
@@ -740,7 +741,7 @@ function viewToday() {
   const all = totals();
   const month = Math.round(bill.total * 30);
   const line = advice(target.mood, target.trigger);
-  const lit = !isFull(rec.off);
+  const lit = !isCleanDay(rec);
   const opts = (list) => list.map((item) => `<option ${target.trigger === item ? "selected" : ""}>${esc(item)}</option>`).join("");
   const toggles = SUBSTANCES.map(([id, label, note]) => {
     const on = rec.off[id];
@@ -804,8 +805,8 @@ function viewToday() {
       </div>
       ${toggles}
       <div class="verdict">${locked
-        ? `<div class="detail"><p class="kicker">Journée notée</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isFull(rec.off) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Figée à ${clock(rec.lockedAt)}. Les cases ne bougent plus.</p></div>`
-        : `<p class="kicker">Fin de journée</p><p class="muted" style="margin:.35rem 0 .8rem">À appuyer le soir. Ça enregistre les trois cases et les fige : après, tu ne peux plus les changer. La série ne continue que si les trois sont lâchées.</p><button class="cta ${isFull(rec.off) ? "good" : "bad"}" data-act="lock">${isFull(rec.off) ? "Noter la journée — tenue" : "Noter la journée — pas tenue"}</button>`}
+        ? `<div class="detail"><p class="kicker">Journée notée</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isCleanDay(rec) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Figée à ${clock(rec.lockedAt)}. Les cases ne bougent plus.</p></div>`
+        : `<p class="kicker">Fin de journée</p><p class="muted" style="margin:.35rem 0 .8rem">À appuyer le soir. Ça enregistre les trois cases et les fige : après, tu ne peux plus les changer. La série ne continue que si les trois sont lâchées.</p><button class="cta ${isCleanDay(rec) ? "good" : "bad"}" data-act="lock">${isCleanDay(rec) ? "Noter la journée — tenue" : "Noter la journée — pas tenue"}</button>`}
       </div>
     </div>
     ${nav()}
@@ -1070,7 +1071,7 @@ function render() {
       if (start != null && next.setSelectionRange) { try { next.setSelectionRange(start, end); } catch { /* ignore */ } }
     }
   }
-  const lit = state.startedAt ? !isFull(todayRec().off) : true;
+  const lit = state.startedAt ? !isCleanDay(todayRec()) : true;
   if (state.startedAt) audio.setLit(lit);
 }
 
@@ -1242,7 +1243,7 @@ app.addEventListener("click", (event) => {
     const savedDay = { ...prev, lockedAt: new Date().toISOString() };
     state.days[key] = savedDay;
     save();
-    const kind = isFull(savedDay.off) ? "clean" : isNone(savedDay.off) ? "fail" : "mixed";
+    const kind = isCleanDay(savedDay) ? "clean" : isNone(savedDay.off) ? "fail" : "mixed";
     if (state.settings.sound) audio.lock(kind);
     render();
     return;
