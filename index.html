@@ -905,16 +905,25 @@ function accruedAt(atMs) {
     const rec = state.days[key];
     const off = offFor(key, today, rec);
     const cigsAmount = c.cigs * frac;
-    if (off.cigs) { saved += cigsAmount; net.cigs += cigsAmount; }
-    else { spent += cigsAmount; net.cigs -= cigsAmount; }
     const real = key === today || (Array.isArray(rec && rec.jointAt) && rec.jointAt.length > 0);
     if (real) {
+      const count = jointsBetween(rec, a, b);
+      const jointCigs = count * price.cigs;
+      if (off.cigs) {
+        const cigsSaved = Math.max(0, cigsAmount - jointCigs);
+        const cigsSpent = Math.max(0, jointCigs - cigsAmount);
+        saved += cigsSaved; spent += cigsSpent;
+        net.cigs += cigsSaved - cigsSpent;
+      } else {
+        spent += cigsAmount; net.cigs -= cigsAmount;
+      }
       if (off.cannabis) { saved += c.cannabis * frac; net.cannabis += c.cannabis * frac; }
       if (off.papers) { saved += c.papers * frac; net.papers += c.papers * frac; }
-      const count = jointsBetween(rec, a, b);
       const can = count * price.cannabis, pap = count * price.papers;
       spent += can + pap; net.cannabis -= can; net.papers -= pap;
     } else {
+      if (off.cigs) { saved += cigsAmount; net.cigs += cigsAmount; }
+      else { spent += cigsAmount; net.cigs -= cigsAmount; }
       for (const id of ["cannabis", "papers"]) {
         const amount = c[id] * frac;
         if (off[id]) { saved += amount; net[id] += amount; }
