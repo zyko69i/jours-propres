@@ -900,7 +900,7 @@ function accruedAt(atMs) {
     const a = Math.max(startMs, bounds.start);
     const b = Math.min(endMs, bounds.end);
     if (b <= a) continue;
-    const frac = (b - a) / 86400000;
+    const frac = (b - a) / (bounds.end - bounds.start);
     const rec = state.days[key];
     const off = offFor(key, today, rec);
     const cigsAmount = c.cigs * frac;
