@@ -87,6 +87,19 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 input[type="range"] { width: 100%; accent-color: var(--warm); }
 select, .field { width: 100%; height: 3rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--surface); padding: 0 .8rem; }
 .consigne { background: color-mix(in srgb, var(--warm) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warm) 48%, transparent); border-radius: 1rem; padding: 1rem; }
+.consigne.calm { background: color-mix(in srgb, var(--good) 12%, var(--surface)); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.hours { display: flex; align-items: flex-end; gap: 2px; height: 7rem; margin-top: .4rem; }
+.hours i { flex: 1; display: block; min-height: 2px; background: #8fef78; border-radius: 2px 2px 0 0; }
+.hours i.peak, .week i.peak { background: #e06b58; }
+.week { display: flex; align-items: flex-end; gap: .35rem; height: 6rem; margin-top: .4rem; }
+.week > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .25rem; height: 100%; }
+.week i { width: 100%; display: block; min-height: 2px; background: #8fef78; border-radius: 2px 2px 0 0; }
+.week i.we { background: #f0b429; }
+.week span { font-size: .7rem; color: var(--muted); }
+.axis { display: flex; justify-content: space-between; font-size: .7rem; margin: .2rem 0 .6rem; }
+.ruler { position: relative; height: 1.4rem; margin-top: .5rem; }
+.ruler::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.ruler b { position: absolute; top: 50%; width: .7rem; height: .7rem; border-radius: 50%; background: #8fef78; transform: translate(-50%, -50%); }
 .verdict { position: static; margin-top: 1.4rem; }
 .cta { width: 100%; height: 3.5rem; border-radius: 99px; font-weight: 500; }
 .cta.good { background: var(--good); color: #07110c; }
@@ -175,7 +188,7 @@ const CARDS = [
   ["T'as fumé", "Vingt-deux euros trente par jour, six cent soixante-huit par mois.", "C'est pas une opinion. C'est ta facture."],
   ["Trois cases", "Cannabis, clopes, feuilles. Tu coches ce que tu lâches, le chiffre monte.", "Pas de badge. Pas de médaille."],
   ["Le soir", "Le bouton en bas note la journée. Il fige les cases.", "Tant que tu n'as pas appuyé, tu peux encore changer. Après, c'est écrit."],
-  ["Trois sur cinq", "Ton humeur tombe, une consigne s'affiche.", "Pas un psy. Une phrase."],
+  ["Cinq niveaux", "Chaque humeur a sa phrase. Pas la même en bas qu'en haut.", "Pas un psy. Une phrase, au moment du joint."],
   ["Le chrono", "Appuie sur Commencer. Il démarre tout de suite, même si tu fumes encore.", "Chaque jour sans coche, c'est vingt-deux euros trente de plus qui s'en vont."],
   ["Ton cœur", "Dès que tu entres, il se met à battre.", "Pas pour te faire peur. Pour te rappeler que c'est réel."],
 ];
@@ -313,9 +326,67 @@ function series(now = new Date()) {
   }
   return points;
 }
+const MOOD_LINE = {
+  1: "Très bas. Tu ne choisis pas bien là. Eau, et appelle quelqu'un avant de rouler.",
+  2: "Bas. Le joint va se coller à ça. Sors dix minutes, sans le briquet.",
+  3: "Au milieu. L'envie est là, elle n'est pas encore décidée. Attends qu'elle baisse.",
+  4: "Ça tient. Si tu roules quand même, l'heure compte : c'est un moment à reprendre.",
+  5: "Haut. Pas le manque. Si tu roules, c'est l'habitude, pas l'humeur.",
+};
 function advice(mood, trigger) {
-  if (mood > 3) return null;
-  return ADVICE[trigger] || "Appelle quelqu'un, sors marcher dix minutes, bois un verre d'eau.";
+  const base = MOOD_LINE[mood] || MOOD_LINE[3];
+  if (mood <= 3 && trigger && ADVICE[trigger]) return base + " " + ADVICE[trigger];
+  return base;
+}
+function jointMoments() {
+  const hours = Array(24).fill(0);
+  const week = Array(7).fill(0);
+  let total = 0;
+  for (const rec of Object.values(state.days)) {
+    for (const entry of rec.jointAt || []) {
+      const d = new Date(jointTime(entry));
+      if (Number.isNaN(d.getTime())) continue;
+      hours[d.getHours()] += 1;
+      week[(d.getDay() + 6) % 7] += 1;
+      total += 1;
+    }
+  }
+  const weekStart = week[0] + week[1] + week[2] + week[3];
+  const weekend = week[4] + week[5] + week[6];
+  const peakHour = total ? hours.indexOf(Math.max(...hours)) : -1;
+  const peakDay = total ? week.indexOf(Math.max(...week)) : -1;
+  const days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+  const named = (list, labels) => {
+    const max = Math.max(...list);
+    const hits = list.map((n, i) => (n === max ? labels[i] : null)).filter(Boolean);
+    return hits.length < 2 ? hits[0] : hits.slice(0, -1).join(", ") + " et " + hits[hits.length - 1];
+  };
+  const line = total
+    ? total + " joint" + (total > 1 ? "s" : "") + " horodaté" + (total > 1 ? "s" : "") + ". Le plus, vers " + named(hours, hours.map((_, i) => i + " h")) + ", le " + named(week, days) + ". " + (weekend > weekStart ? "C'est surtout le week-end." : weekStart > weekend ? "C'est surtout en début de semaine." : "Autant en semaine qu'au week-end.") + " C'est le moment à reprendre."
+    : "Aucun joint enregistré. Chaque + note l'heure, pour voir quand tu fumes.";
+  return { total, hours, week, weekStart, weekend, peakHour, peakDay, line };
+}
+function momentBlock() {
+  const m = jointMoments();
+  const hourMax = Math.max(1, ...m.hours);
+  const weekMax = Math.max(1, ...m.week);
+  const names = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"];
+  const hours = `<div class="hours" role="img" aria-label="Joints par heure">${m.hours.map((n, i) => `<i class="${n && n === Math.max(...m.hours) ? "peak" : ""}" style="height:${Math.max(2, (n / hourMax) * 100)}%" title="${i} h · ${n}"></i>`).join("")}</div>`;
+  const week = `<div class="week" role="img" aria-label="Joints par jour">${m.week.map((n, i) => `<div><i class="${n && n === Math.max(...m.week) ? "peak" : i >= 4 ? "we" : ""}" style="height:${Math.max(n ? 8 : 2, (n / weekMax) * 100)}%"></i><span>${names[i]}</span></div>`).join("")}</div>`;
+  const tags = ((state.days[todayKey()] || {}).jointAt || []).map(jointTag);
+  const dots = tags.map((tag) => {
+    const d = new Date(tag.t);
+    const left = ((d.getHours() * 60 + d.getMinutes()) / 1440) * 100;
+    return `<b style="left:${left.toFixed(2)}%" title="${esc(clockHm(tag.t))}"></b>`;
+  }).join("");
+  return `<p class="kicker" style="margin-top:1.4rem">Moments</p>
+    <p class="muted">${esc(m.line)}</p>
+    <p>Début de semaine ${m.weekStart} · Week-end ${m.weekend}</p>
+    <p class="kicker" style="margin-top:.9rem">Par heure</p>${hours}
+    <p class="muted axis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></p>
+    <p class="kicker">Lundi au dimanche</p>${week}
+    <p class="muted">Vert, lundi à jeudi. Doré, vendredi à dimanche. Rouge, le pic.</p>
+    ${tags.length ? `<p class="kicker">Aujourd'hui, à l'heure dite</p><div class="ruler">${dots}</div><p class="muted axis"><span>0h</span><span>12h</span><span>24h</span></p>` : ""}`;
 }
 function elapsed(from, now) {
   const s = Math.max(0, Math.floor((now - new Date(from).getTime()) / 1000));
@@ -621,7 +692,7 @@ function viewToday() {
         <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
         <input id="mood" type="range" min="1" max="5" step="1" value="${rec.mood}">
         <div class="row muted" style="font-size:.75rem"><span>Bas</span><span>Haut</span></div>
-        ${line ? `<p class="consigne">${esc(line)}</p>` : ""}
+        ${line ? `<p class="consigne ${rec.mood >= 4 ? "calm" : ""}">${esc(line)}</p>` : ""}
         <label class="kicker" for="trigger" style="display:block;margin-top:.7rem">Déclencheur</label>
         <select id="trigger" style="margin-top:.4rem">
           <option value="" ${rec.trigger ? "" : "selected"}>Pas encore nommé</option>
@@ -630,7 +701,8 @@ function viewToday() {
           ${state.settings.customTriggers.length ? `<optgroup label="Les tiens">${opts(state.settings.customTriggers)}</optgroup>` : ""}
         </select>
         ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
-        <p class="muted">Ça part sur l'étiquette du joint que tu ajoutes.</p>
+        <p class="muted">Chaque + est enregistré tout de suite, avec l'heure.</p>
+        <p class="muted">${esc(jointMoments().line)}</p>
         ${((rec.jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
       </div>
       ${toggles}
@@ -811,7 +883,8 @@ function liveCharts() {
     <p class="muted">${(() => { const tags = ((state.days[todayKey()] || {}).jointAt || []).map(jointTag); const price = jointPrice(costs(state.settings)); return tags.length + " joint" + (tags.length > 1 ? "s" : "") + " · 1 joint = " + Number(price.grams).toLocaleString("fr-FR") + " g de shit · " + Number(price.cigsCount).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " clope · 1 feuille"; })()}</p>
     ${((state.days[todayKey()] || {}).jointAt || []).map(jointTag).slice().reverse().slice(0, 6).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join("")}
     ${(() => { const real = realPack(new Date()); const row = (key, color, name, id) => { const lastR = real[real.length - 1]; const mid = real[Math.floor(real.length / 2)]; return `<div class="legend" style="color:${color};margin-top:.9rem"><span>${icon(id)} ${name}</span><span class="serif num" style="margin-left:auto">${euro(lastR[key])}</span></div>${chartSvg(real, [{ key, color }], name, 130)}<p class="muted" style="display:flex;justify-content:space-between;font-size:.75rem;margin:.2rem 0 .2rem"><span>${esc(real[0].label)}</span><span>${esc(mid.label)}</span><span>${esc(lastR.label)}</span></p>`; }; return row("shit", "#8fef78", "Shit", "cannabis") + row("clope", "#f0b429", "Clopes", "cigs") + row("feuille", "#c9a6ff", "Feuilles", "papers"); })()}
-    <p class="muted">Les trois courbes sont le même joint. Elles descendent ensemble, chacune à son échelle.</p>`;
+    <p class="muted">Les trois courbes sont le même joint. Elles descendent ensemble, chacune à son échelle.</p>
+    ${momentBlock()}`;
 }
 function viewCurves() {
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
