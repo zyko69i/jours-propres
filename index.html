@@ -605,8 +605,8 @@ function viewToday() {
           <input id="joints" inputmode="numeric" value="${((state.days[todayKey()] || {}).jointAt || []).length}" aria-label="Nombre de joints roulés">
           <button type="button" data-act="joints" data-dir="1" aria-label="Ajouter un joint">+</button>
         </div>
-        <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
-        <p class="muted">Ajoute-en à tout moment, même après le verdict. La courbe suit chaque joint.</p>
+        <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cigs)} <span style="color:#f0b429">clopes</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
+        <p class="muted">Un joint, c'est les trois : ${Number(state.settings.gramsPerJoint).toLocaleString("fr-FR")} g de shit, ${Number(state.settings.cigsPerDay / Math.max(1, state.settings.jointsPerDay)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} clope, 1 feuille. La courbe réelle descend ensemble.</p>
       </div>
       ${toggles}
       <div style="margin-top:1rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
@@ -689,7 +689,13 @@ function minuteLabel(startMs, t) {
 }
 function jointPrice(c) {
   const n = Math.max(1, state.settings.jointsPerDay || 1);
-  return { cannabis: c.cannabis / n, papers: c.papers / n };
+  return {
+    cannabis: c.cannabis / n,
+    cigs: c.cigs / n,
+    papers: c.papers / n,
+    grams: state.settings.gramsPerJoint,
+    cigsCount: state.settings.cigsPerDay / n,
+  };
 }
 function jointsBetween(rec, from, to) {
   const log = rec && rec.jointAt;
@@ -749,11 +755,28 @@ function livePack(now = new Date()) {
   });
   return { points, step };
 }
-function chartSvg(points, specs, aria) {
+function realPack(now = new Date()) {
+  if (!state.startedAt) return [{ label: "0", shit: 0, clope: 0, feuille: 0 }];
+  const price = jointPrice(costs(state.settings));
+  const startMs = new Date(state.startedAt).getTime();
+  const endMs = now.getTime();
+  const stamps = new Set([startMs, endMs]);
+  for (const rec of Object.values(state.days)) for (const t of (rec.jointAt || [])) if (t >= startMs && t <= endMs) stamps.add(t);
+  const countAt = (t) => {
+    let n = 0;
+    for (const rec of Object.values(state.days)) for (const x of (rec.jointAt || [])) if (x >= startMs && x <= t) n += 1;
+    return n;
+  };
+  return [...stamps].sort((a, b) => a - b).map((t) => {
+    const n = countAt(t);
+    return { label: t === startMs ? "0" : minuteLabel(startMs, t), shit: round2(-n * price.cannabis), clope: round2(-n * price.cigs), feuille: round2(-n * price.papers) };
+  });
+}
+function chartSvg(points, specs, aria, h = 210) {
   const vals = [0];
   for (const p of points) for (const s of specs) vals.push(p[s.key]);
   const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
-  const w = 320, h = 210;
+  const w = 320;
   const dOf = (key) => points.map((p, i) => {
     const x = (i / Math.max(1, points.length - 1)) * (w - 8) + 4;
     const y = h - ((p[key] - min) / span) * (h - 20) - 10;
@@ -761,7 +784,7 @@ function chartSvg(points, specs, aria) {
   }).join(" ");
   const zero = h - ((0 - min) / span) * (h - 20) - 10;
   const paths = specs.map((s) => `<path d="${dOf(s.key)}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round"/>`).join("");
-  return `<svg class="curve" viewBox="0 0 ${w} ${h}" role="img" aria-label="${aria}"><line x1="4" x2="${w - 4}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="#1e3a2a"/>${paths}</svg>`;
+  return `<svg class="curve" style="height:${h}px" viewBox="0 0 ${w} ${h}" role="img" aria-label="${aria}"><line x1="4" x2="${w - 4}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="#1e3a2a"/>${paths}</svg>`;
 }
 function liveCharts() {
   const { points, step } = livePack(new Date());
@@ -775,11 +798,9 @@ function liveCharts() {
     ${chartSvg(points, [{ key: "saved", color: "#8fef78" }, { key: "spentLine", color: "#e06b58" }], "Gain et déficit")}
     ${axis}
     <p class="kicker">Courbe réelle</p>
-    <p class="muted">${(() => { const n = ((state.days[todayKey()] || {}).jointAt || []).length; const price = jointPrice(costs(state.settings)); return n + " joint" + (n > 1 ? "s" : "") + " aujourd'hui · " + euro(n * price.cannabis) + " de shit · " + euro(n * price.papers) + " de feuilles"; })()}</p>
-    <p class="legend"><span class="good">${icon("cannabis")} Shit</span><span style="color:#f0b429">${icon("cigs")} Clopes</span><span style="color:#c9a6ff">${icon("papers")} Feuilles</span></p>
-    ${chartSvg(points, [{ key: "cannabis", color: "#8fef78" }, { key: "cigs", color: "#f0b429" }, { key: "papers", color: "#c9a6ff" }], "Shit, clopes et feuilles")}
-    ${axis}
-    <p class="muted">${step > 1 ? `Une marque toutes les ${step} minutes, pour que ça tienne. Le dernier point, c'est maintenant.` : "Une marque par minute. Le dernier point, c'est maintenant."} Au-dessus de zéro, c'est tenu. En dessous, c'est parti. Shit et feuilles descendent à chaque joint déclaré. Les clopes suivent la case.</p>`;
+    <p class="muted">${(() => { const n = ((state.days[todayKey()] || {}).jointAt || []).length; const price = jointPrice(costs(state.settings)); return n + " joint" + (n > 1 ? "s" : "") + " · 1 joint = " + Number(price.grams).toLocaleString("fr-FR") + " g de shit · " + Number(price.cigsCount).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " clope · 1 feuille"; })()}</p>
+    ${(() => { const real = realPack(new Date()); const row = (key, color, name, id) => { const lastR = real[real.length - 1]; const mid = real[Math.floor(real.length / 2)]; return `<div class="legend" style="color:${color};margin-top:.9rem"><span>${icon(id)} ${name}</span><span class="serif num" style="margin-left:auto">${euro(lastR[key])}</span></div>${chartSvg(real, [{ key, color }], name, 130)}<p class="muted" style="display:flex;justify-content:space-between;font-size:.75rem;margin:.2rem 0 .2rem"><span>${esc(real[0].label)}</span><span>${esc(mid.label)}</span><span>${esc(lastR.label)}</span></p>`; }; return row("shit", "#8fef78", "Shit", "cannabis") + row("clope", "#f0b429", "Clopes", "cigs") + row("feuille", "#c9a6ff", "Feuilles", "papers"); })()}
+    <p class="muted">Les trois courbes sont le même joint. Elles descendent ensemble, chacune à son échelle.</p>`;
 }
 function viewCurves() {
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
