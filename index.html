@@ -1272,12 +1272,12 @@ app.addEventListener("submit", (event) => {
   event.preventDefault();
   const label = (document.getElementById("draft")?.value || "").trim().slice(0, 40);
   if (!label) return;
-  const list = state.settings.customTriggers;
-  if (!list.some((item) => item.toLowerCase() === label.toLowerCase())) {
-    state.settings.customTriggers = [...list, label];
-  }
   if (targetRec().lockedAt) { ui.adding = false; render(); return; }
-  patchTargetDay({ trigger: label });
+  const list = state.settings.customTriggers;
+  const existing = list.find((item) => item.toLowerCase() === label.toLowerCase());
+  const selectedLabel = existing || label;
+  if (!existing) state.settings.customTriggers = [...list, label];
+  patchTargetDay({ trigger: selectedLabel });
   ui.adding = false;
   render();
 });
