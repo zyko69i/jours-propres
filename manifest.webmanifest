@@ -1,0 +1,18 @@
+{
+  "name": "Jours Propres",
+  "short_name": "Jours Propres",
+  "description": "Ton suivi personnel, jour après jour.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07110c",
+  "theme_color": "#07110c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
