@@ -801,7 +801,7 @@ function viewToday() {
         ${targetLocked ? '<p class="muted" style="text-align:center">Journée verrouillée : historique et joints figés.</p>' : ""}
         <p class="muted" style="text-align:center">Un par un, dans le déficit et les courbes. ${((state.days[targetKey()] || {}).jointAt || []).length} déjà dans le calcul.</p>
         <p class="muted">${esc(jointMoments().line)}</p>
-        ${(((state.days[targetKey()] || {}).jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
+        ${([...((state.days[targetKey()] || {}).jointAt || [])].sort((a, b) => jointTime(a) - jointTime(b)).reverse().slice(0, 8).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
       </div>
       ${toggles}
       <div class="verdict">${locked
@@ -839,7 +839,7 @@ function viewCal() {
     const labels = { before: "Avant le chrono", future: "Pas encore", open: "En cours", clean: "Propre", mixed: "Incomplète", fail: "Ratée", missed: "Sans verdict" };
     detail = `<div class="detail"><p class="kicker">${esc(longDate(ui.picked))}</p><p class="serif" style="font-size:1.6rem;margin:.2rem 0">${labels[st]}</p>
       <p>Humeur ${rec?.mood ?? "—"} · ${esc(rec?.trigger || "pas de déclencheur")}</p>
-      ${((rec?.jointAt || []).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
+      ${([...((rec?.jointAt || []))].sort((a, b) => jointTime(a) - jointTime(b)).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
       <p class="muted">${euro(money.saved)} tenus, ${euro(money.spent)} partis${rec?.lockedAt ? ` · verdict ${clock(rec.lockedAt)}` : ""}</p></div>`;
   }
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
@@ -983,7 +983,7 @@ function liveCharts() {
     ${axis}
     <p class="kicker">Courbe réelle</p>
     <p class="muted">${(() => { const tags = ((state.days[todayKey()] || {}).jointAt || []).map(jointTag); const price = jointPrice(costs(state.settings)); return tags.length + " joint" + (tags.length > 1 ? "s" : "") + " · 1 joint = " + Number(price.grams).toLocaleString("fr-FR") + " g de shit · " + Number(price.cigsCount).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " clope · 1 feuille"; })()}</p>
-    ${((state.days[todayKey()] || {}).jointAt || []).map(jointTag).slice().reverse().slice(0, 6).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join("")}
+    ${([...((state.days[todayKey()] || {}).jointAt || [])].sort((a, b) => jointTime(a) - jointTime(b)).reverse().slice(0, 6).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join("")}
     ${(() => { const real = realPack(new Date()); const row = (key, color, name, id) => { const lastR = real[real.length - 1]; const mid = real[Math.floor(real.length / 2)]; return `<div class="legend" style="color:${color};margin-top:.9rem"><span>${icon(id)} ${name}</span><span class="serif num" style="margin-left:auto">${euro(lastR[key])}</span></div>${chartSvg(real, [{ key, color }], name, 130)}<p class="muted" style="display:flex;justify-content:space-between;font-size:.75rem;margin:.2rem 0 .2rem"><span>${esc(real[0].label)}</span><span>${esc(mid.label)}</span><span>${esc(lastR.label)}</span></p>`; }; return row("shit", "#8fef78", "Shit", "cannabis") + row("clope", "#f0b429", "Clopes", "cigs") + row("feuille", "#c9a6ff", "Feuilles", "papers"); })()}
     <p class="muted">Les trois courbes sont le même joint. Elles descendent ensemble, chacune à son échelle.</p>
     ${momentBlock()}`;
