@@ -68,6 +68,11 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .toggle:not(.on) .ico-wrap { color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; font-size: .9rem; margin: .35rem 0 .7rem; }
 .legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.joints { margin: .2rem 0 1rem; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: .9rem 1rem; }
+.stepper { display: flex; align-items: center; gap: .5rem; margin-top: .45rem; }
+.stepper button { width: 3rem; height: 3rem; border-radius: 99px; background: var(--fg); color: #07110c; font-size: 1.5rem; }
+.stepper button:disabled { opacity: .4; }
+.stepper input { flex: 1; text-align: center; font-family: Fraunces, Palatino, serif; font-size: 2rem; height: 3rem; }
 .ember { position: absolute; left: 50%; top: 46%; width: min(88vw, 28rem); height: 12rem; transform: translate(-50%, -50%); filter: blur(18px); pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, #b6ff6a 62%, transparent), color-mix(in srgb, #7a4dff 28%, transparent) 46%, transparent 72%); opacity: .9; }
 .quiet-room .ember { background: radial-gradient(circle, color-mix(in srgb, #3ecf8e 36%, transparent), transparent 70%); opacity: .45; }
 .sting .ember { animation: flare .7s ease-out 2; }
@@ -220,7 +225,7 @@ function eachKey(from, to) {
   while (k <= to && out.length < 4000) { out.push(k); k = shiftKey(k, 1); }
   return out;
 }
-function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null }; }
+function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null, jointAt: [] }; }
 function isFull(off) { return off.cannabis && off.cigs && off.papers; }
 function isNone(off) { return !off.cannabis && !off.cigs && !off.papers; }
 function costs(s) {
@@ -593,6 +598,16 @@ function viewToday() {
       <input id="why" class="why" maxlength="140" placeholder="Une ligne. La tienne." value="${esc(state.settings.why)}">
       <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${elapsed(state.startedAt, Date.now())}</p><p class="kicker">Chrono</p></div></div>
       <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.35rem;color:var(--fg)">Capital tenu</p><p class="serif bad num" style="font-size:1.8rem;margin:.8rem 0 0">− ${euro(all.spent)}</p><p class="kicker">Déficit</p><details class="info"><summary>Infos</summary><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></details></div>
+      <div class="joints">
+        <p class="kicker">Joints roulés</p>
+        <div class="stepper">
+          <button type="button" data-act="joints" data-dir="-1" ${((state.days[todayKey()] || {}).jointAt || []).length ? "" : "disabled"} aria-label="Retirer un joint">−</button>
+          <input id="joints" inputmode="numeric" value="${((state.days[todayKey()] || {}).jointAt || []).length}" aria-label="Nombre de joints roulés">
+          <button type="button" data-act="joints" data-dir="1" aria-label="Ajouter un joint">+</button>
+        </div>
+        <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
+        <p class="muted">Ajoute-en à tout moment, même après le verdict. La courbe suit chaque joint.</p>
+      </div>
       ${toggles}
       <div style="margin-top:1rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
         <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
@@ -672,11 +687,23 @@ function minuteLabel(startMs, t) {
   if (t - startMs < 86400000 && new Date(startMs).getDate() === d.getDate()) return hm;
   return `${d.getDate()}/${d.getMonth() + 1} ${hm}`;
 }
+function jointPrice(c) {
+  const n = Math.max(1, state.settings.jointsPerDay || 1);
+  return { cannabis: c.cannabis / n, papers: c.papers / n };
+}
+function jointsBetween(rec, from, to) {
+  const log = rec && rec.jointAt;
+  if (!log || !log.length) return 0;
+  let n = 0;
+  for (const stamp of log) if (stamp > from && stamp <= to) n += 1;
+  return n;
+}
 function accruedAt(atMs) {
   const startMs = new Date(state.startedAt).getTime();
   const endMs = Math.max(startMs, atMs);
   const today = todayKey(new Date(endMs));
   const c = costs(state.settings);
+  const price = jointPrice(c);
   let saved = 0, spent = 0;
   const net = { cannabis: 0, cigs: 0, papers: 0 };
   for (const key of eachKey(todayKey(new Date(startMs)), todayKey(new Date(endMs)))) {
@@ -685,11 +712,24 @@ function accruedAt(atMs) {
     const b = Math.min(endMs, bounds.end);
     if (b <= a) continue;
     const frac = (b - a) / 86400000;
-    const off = offFor(key, today, state.days[key]);
-    for (const id of ["cannabis", "cigs", "papers"]) {
-      const amount = c[id] * frac;
-      if (off[id]) { saved += amount; net[id] += amount; }
-      else { spent += amount; net[id] -= amount; }
+    const rec = state.days[key];
+    const off = offFor(key, today, rec);
+    const cigsAmount = c.cigs * frac;
+    if (off.cigs) { saved += cigsAmount; net.cigs += cigsAmount; }
+    else { spent += cigsAmount; net.cigs -= cigsAmount; }
+    const real = key === today || Array.isArray(rec && rec.jointAt);
+    if (real) {
+      if (off.cannabis) { saved += c.cannabis * frac; net.cannabis += c.cannabis * frac; }
+      if (off.papers) { saved += c.papers * frac; net.papers += c.papers * frac; }
+      const count = jointsBetween(rec, a, b);
+      const can = count * price.cannabis, pap = count * price.papers;
+      spent += can + pap; net.cannabis -= can; net.papers -= pap;
+    } else {
+      for (const id of ["cannabis", "papers"]) {
+        const amount = c[id] * frac;
+        if (off[id]) { saved += amount; net[id] += amount; }
+        else { spent += amount; net[id] -= amount; }
+      }
     }
   }
   return { saved, spent, cannabis: net.cannabis, cigs: net.cigs, papers: net.papers };
@@ -700,14 +740,13 @@ function livePack(now = new Date()) {
   const endMs = now.getTime();
   const total = Math.max(1, Math.round((endMs - startMs) / 60000));
   const step = Math.max(1, Math.ceil(total / 180));
-  const points = [];
-  const push = (t) => {
-    const acc = accruedAt(t);
-    points.push({ label: minuteLabel(startMs, t), saved: round2(acc.saved), spentLine: round2(-acc.spent), cannabis: round2(acc.cannabis), cigs: round2(acc.cigs), papers: round2(acc.papers) });
-  };
-  for (let m = 0; m <= total; m += step) push(Math.min(endMs, startMs + m * 60000));
-  const tail = points[points.length - 1]?.label;
-  if (tail !== minuteLabel(startMs, endMs)) push(endMs);
+  const stamps = new Set([startMs, endMs]);
+  for (let m = 0; m <= total; m += step) stamps.add(Math.min(endMs, startMs + m * 60000));
+  for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) if (stamp >= startMs && stamp <= endMs) stamps.add(stamp);
+  const points = [...stamps].sort((a, b) => a - b).map((stamp) => {
+    const acc = accruedAt(stamp);
+    return { label: stamp === startMs ? "0" : minuteLabel(startMs, stamp), saved: round2(acc.saved), spentLine: round2(-acc.spent), cannabis: round2(acc.cannabis), cigs: round2(acc.cigs), papers: round2(acc.papers) };
+  });
   return { points, step };
 }
 function chartSvg(points, specs, aria) {
@@ -736,10 +775,11 @@ function liveCharts() {
     ${chartSvg(points, [{ key: "saved", color: "#8fef78" }, { key: "spentLine", color: "#e06b58" }], "Gain et déficit")}
     ${axis}
     <p class="kicker">Courbe réelle</p>
+    <p class="muted">${(() => { const n = ((state.days[todayKey()] || {}).jointAt || []).length; const price = jointPrice(costs(state.settings)); return n + " joint" + (n > 1 ? "s" : "") + " aujourd'hui · " + euro(n * price.cannabis) + " de shit · " + euro(n * price.papers) + " de feuilles"; })()}</p>
     <p class="legend"><span class="good">${icon("cannabis")} Shit</span><span style="color:#f0b429">${icon("cigs")} Clopes</span><span style="color:#c9a6ff">${icon("papers")} Feuilles</span></p>
     ${chartSvg(points, [{ key: "cannabis", color: "#8fef78" }, { key: "cigs", color: "#f0b429" }, { key: "papers", color: "#c9a6ff" }], "Shit, clopes et feuilles")}
     ${axis}
-    <p class="muted">${step > 1 ? `Une marque toutes les ${step} minutes, pour que ça tienne. Le dernier point, c'est maintenant.` : "Une marque par minute. Le dernier point, c'est maintenant."} Au-dessus de zéro, c'est tenu. En dessous, c'est parti.</p>`;
+    <p class="muted">${step > 1 ? `Une marque toutes les ${step} minutes, pour que ça tienne. Le dernier point, c'est maintenant.` : "Une marque par minute. Le dernier point, c'est maintenant."} Au-dessus de zéro, c'est tenu. En dessous, c'est parti. Shit et feuilles descendent à chaque joint déclaré. Les clopes suivent la case.</p>`;
 }
 function viewCurves() {
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
@@ -826,6 +866,17 @@ function render() {
   if (state.startedAt) audio.setLit(lit);
 }
 
+function setJoints(count) {
+  const key = todayKey();
+  const prev = state.days[key] || blankDay();
+  const log = Array.isArray(prev.jointAt) ? prev.jointAt.slice() : [];
+  const n = Math.max(0, Math.min(200, Math.floor(Number.isFinite(count) ? count : 0)));
+  const now = Date.now();
+  if (n > log.length) { for (let i = log.length; i < n; i++) log.push(now + i); }
+  else log.length = n;
+  state.days[key] = { ...prev, jointAt: log };
+  save();
+}
 function patchToday(patch) {
   const key = todayKey();
   const prev = state.days[key] || blankDay();
@@ -882,7 +933,12 @@ app.addEventListener("click", (event) => {
     a.click();
     return;
   } else if (act === "troll") { audio.start(); audio.lock("fail"); return; }
-  else if (act === "toggle") {
+  else if (act === "joints") {
+    const n = (todayRec().jointAt || []).length;
+    setJoints(n + Number(node.dataset.dir || 0));
+    render();
+    return;
+  } else if (act === "toggle") {
     const id = node.dataset.id;
     const rec = todayRec();
     if (rec.lockedAt) return;
@@ -937,6 +993,7 @@ app.addEventListener("submit", (event) => {
 app.addEventListener("input", (event) => {
   const node = event.target;
   if (node.id === "why") { updateSettings({ why: node.value }); return; }
+  if (node.id === "joints") { setJoints(num(node.value)); render(); return; }
   if (node.id === "mood") {
     const rec = todayRec();
     const prev = rec.mood;
