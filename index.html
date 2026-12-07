@@ -494,7 +494,11 @@ function targetRec() { const k = targetKey(); return state.days[k] || blankDay()
 const audio = (() => {
   let ctx, master, roomGain, roomSrc, noiseBuf, beatOn = false, wantLit = true, beatTimer = 0, crackleTimer = 0;
   function ensure() {
-    if (!ctx) ctx = new AudioContext();
+    if (!ctx) {
+      const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("Audio non disponible sur ce navigateur");
+      ctx = new AudioContextClass();
+    }
     if (ctx.state === "suspended") ctx.resume();
     if (!noiseBuf) {
       const len = ctx.sampleRate * 2;
