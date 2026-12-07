@@ -208,28 +208,74 @@ const LINES = {
 };
 
 const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false, when: null, batch: 1 };
+let storageIssue = "";
+let recoveryRaw = null;
 let state = load();
 const app = document.getElementById("app");
 
 function load() {
+  let raw;
+  try { raw = localStorage.getItem(KEY); }
+  catch {
+    storageIssue = "Le stockage local est inaccessible. Les changements ne pourront pas être enregistrés.";
+    return fresh();
+  }
+  if (!raw) return fresh();
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "null");
-    const saved = raw && raw.state ? raw.state : raw;
-    if (!saved) return fresh();
-    return {
-      startedAt: saved.startedAt || null,
-      settings: { ...DEFAULTS, ...(saved.settings || {}) },
-      days: saved.days || {},
-    };
+    const parsed = JSON.parse(raw);
+    const saved = parsed && parsed.state ? parsed.state : parsed;
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Format invalide");
+    if (saved.settings != null && (typeof saved.settings !== "object" || Array.isArray(saved.settings))) throw new Error("Réglages invalides");
+    if (saved.days != null && (typeof saved.days !== "object" || Array.isArray(saved.days))) throw new Error("Historique invalide");
+    return { startedAt: saved.startedAt || null, settings: { ...DEFAULTS, ...(saved.settings || {}) }, days: saved.days || {} };
   } catch {
+    recoveryRaw = raw;
+    storageIssue = "La sauvegarde locale est illisible. Elle est protégée : exporte-la avant de repartir sur une nouvelle base.";
     return fresh();
   }
 }
 function fresh() {
   return { startedAt: null, settings: { ...DEFAULTS, customTriggers: [] }, days: {} };
 }
+function exportPayload(value = state) {
+  return { startedAt: value.startedAt, settings: value.settings, days: value.days };
+}
 function save() {
-  localStorage.setItem(KEY, JSON.stringify({ state: { startedAt: state.startedAt, settings: state.settings, days: state.days }, version: 0 }));
+  if (recoveryRaw !== null) {
+    storageIssue = "Ancienne sauvegarde protégée. Exporte-la avant d'enregistrer de nouvelles données.";
+    return false;
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ state: exportPayload(), version: 0 }));
+    storageIssue = "";
+    return true;
+  } catch {
+    storageIssue = "Écriture impossible dans le stockage local (espace insuffisant ou accès refusé). Exporte tes données dès que possible.";
+    return false;
+  }
+}
+function downloadText(content, filename, type = "application/json") {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function importedState(parsed) {
+  const saved = parsed && parsed.state ? parsed.state : parsed;
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Le fichier ne contient pas une sauvegarde Jours Propres.");
+  if (saved.startedAt != null && (typeof saved.startedAt !== "string" || !Number.isFinite(Date.parse(saved.startedAt)))) throw new Error("Date de démarrage invalide.");
+  if (!saved.settings || typeof saved.settings !== "object" || Array.isArray(saved.settings)) throw new Error("Réglages absents ou invalides.");
+  if (!saved.days || typeof saved.days !== "object" || Array.isArray(saved.days)) throw new Error("Historique absent ou invalide.");
+  const numeric = ["pricePerGram","gramsPerDay","gramsPerJoint","jointsPerDay","packPrice","cigsPerPack","cigsPerDay","bookletPrice","sheetsPerBooklet"];
+  for (const key of numeric) if (saved.settings[key] !== undefined && (!Number.isFinite(Number(saved.settings[key])) || Number(saved.settings[key]) < 0)) throw new Error("Réglage numérique invalide : " + key);
+  if (saved.settings.customTriggers !== undefined && (!Array.isArray(saved.settings.customTriggers) || !saved.settings.customTriggers.every((item) => typeof item === "string"))) throw new Error("Liste des déclencheurs invalide.");
+  for (const [key, rec] of Object.entries(saved.days)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !rec || typeof rec !== "object" || Array.isArray(rec)) throw new Error("Une journée de l'historique est invalide.");
+    if (rec.jointAt !== undefined && (!Array.isArray(rec.jointAt) || !rec.jointAt.every((entry) => typeof entry === "number" ? Number.isFinite(entry) : entry && typeof entry === "object" && Number.isFinite(Number(entry.t))))) throw new Error("Une entrée de joint est invalide pour le " + key + ".");
+    if (rec.off !== undefined && (!rec.off || typeof rec.off !== "object" || Array.isArray(rec.off))) throw new Error("Les cases d'une journée sont invalides pour le " + key + ".");
+  }
+  return { startedAt: saved.startedAt || null, settings: { ...DEFAULTS, ...saved.settings }, days: saved.days };
 }
 function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 function euro(n) { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n); }
@@ -955,6 +1001,8 @@ function viewMenu() {
     <button class="item" data-act="settings">Réglages</button>
     <button class="item" data-act="sound">Son ${state.settings.sound ? "allumé" : "coupé"}</button>
     <button class="item" data-act="export">Exporter JSON</button>
+    <button class="item" data-act="import">Restaurer une sauvegarde JSON</button>
+    <input id="import-json" type="file" accept=".json,application/json" style="display:none">
   </div></div>`;
 }
 function viewActions() {
@@ -1003,12 +1051,12 @@ function viewSettings() {
 }
 
 function view() {
-  if (!state.startedAt) return `<main class="shell">${viewOnboard()}</main>`;
-  let body = ui.tab === "cal" ? viewCal() : ui.tab === "curves" ? viewCurves() : viewToday();
+  let body = !state.startedAt ? `<main class="shell">${viewOnboard()}</main>` : (ui.tab === "cal" ? viewCal() : ui.tab === "curves" ? viewCurves() : viewToday());
   if (ui.panel === "menu") body += viewMenu();
   if (ui.panel === "actions") body += viewActions();
   if (ui.panel === "settings") body += viewSettings();
-  return `<main>${body}</main>`;
+  if (storageIssue) body += `<div role="alert" style="position:fixed;left:1rem;right:1rem;bottom:5rem;z-index:50;max-width:26rem;margin:auto;padding:1rem;border:1px solid var(--bad);border-radius:1rem;background:var(--surface);color:var(--fg)"><p style="margin:0 0 .6rem">${esc(storageIssue)}</p>${recoveryRaw !== null ? `<button class="cta bad" data-act="export-recovery">Exporter la sauvegarde protégée</button>` : ""}</div>`;
+  return body;
 }
 
 function render() {
@@ -1139,11 +1187,18 @@ app.addEventListener("click", (event) => {
     audio.setMuted(!state.settings.sound);
     save();
   } else if (act === "export") {
-    const blob = new Blob([JSON.stringify({ startedAt: state.startedAt, settings: state.settings, days: state.days }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "jours-propres.json";
-    a.click();
+    downloadText(JSON.stringify(exportPayload(), null, 2), "jours-propres.json");
+    return;
+  } else if (act === "import") {
+    document.getElementById("import-json")?.click();
+    return;
+  } else if (act === "export-recovery") {
+    if (recoveryRaw !== null) {
+      downloadText(recoveryRaw, "jours-propres-sauvegarde-a-recuperer.txt", "text/plain");
+      recoveryRaw = null;
+      storageIssue = "La sauvegarde illisible a été exportée. Tu peux maintenant repartir sur une nouvelle base ou restaurer un JSON valide.";
+      render();
+    }
     return;
   } else if (act === "troll") { audio.start(); audio.lock("fail"); return; }
   else if (act === "nowheel") { ui.when = null; render(); return; }
@@ -1205,8 +1260,10 @@ app.addEventListener("click", (event) => {
     if (!ui.armed) { ui.armed = true; render(); return; }
     audio.stop();
     state = fresh();
+    recoveryRaw = null;
     ui.step = 0; ui.panel = null; ui.tab = "today"; ui.armed = false;
-    localStorage.removeItem(KEY);
+    try { localStorage.removeItem(KEY); storageIssue = ""; }
+    catch { storageIssue = "Les données ont été effacées de l'écran, mais le navigateur a refusé la suppression du stockage local."; }
   }
   render();
 });
@@ -1244,6 +1301,33 @@ app.addEventListener("input", (event) => {
   }
 });
 app.addEventListener("change", (event) => {
+  if (event.target.id === "import-json") {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { alert("Fichier trop volumineux (maximum 5 Mo)."); return; }
+    file.text().then((content) => {
+      let candidate;
+      try { candidate = importedState(JSON.parse(content)); }
+      catch (error) {
+        alert("Restauration refusée : " + (error && error.message ? error.message : "fichier JSON invalide") + " Aucune donnée actuelle n'a été remplacée.");
+        return;
+      }
+      const backupContent = recoveryRaw !== null ? recoveryRaw : JSON.stringify(exportPayload(), null, 2);
+      downloadText(backupContent, recoveryRaw !== null ? "jours-propres-avant-restauration.txt" : "jours-propres-avant-restauration.json", recoveryRaw !== null ? "text/plain" : "application/json");
+      try { localStorage.setItem(KEY, JSON.stringify({ state: exportPayload(candidate), version: 0 })); }
+      catch {
+        storageIssue = "Restauration annulée : impossible d'enregistrer le fichier dans le stockage local. Les données actuelles restent en place.";
+        render();
+        return;
+      }
+      state = candidate; recoveryRaw = null; storageIssue = "";
+      ui.panel = null; ui.tab = "today"; ui.picked = null; ui.when = null; ui.armed = false;
+      alert("Sauvegarde restaurée. Une copie de l'état précédent a été téléchargée.");
+      render();
+    }).catch(() => alert("Impossible de lire ce fichier. Aucune donnée actuelle n'a été remplacée."));
+    return;
+  }
   if (event.target.id === "trigger") { patchTargetDay({ trigger: event.target.value }); render(); }
   if (event.target.dataset.set) { updateSettings({ [event.target.dataset.set]: num(event.target.value) }); render(); }
 });
