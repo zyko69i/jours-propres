@@ -1086,7 +1086,9 @@ function maxSelectableBackDays() {
   const today = new Date();
   start.setHours(0, 0, 0, 0);
   today.setHours(0, 0, 0, 0);
-  return Math.max(0, Math.min(14, Math.floor((today.getTime() - start.getTime()) / 86400000)));
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  return Math.max(0, Math.min(14, Math.round((todayUtc - startUtc) / 86400000)));
 }
 function targetDate() {
   const w = wheelNow();
