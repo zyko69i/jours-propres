@@ -272,7 +272,7 @@ function importedState(parsed) {
   if (saved.settings.customTriggers !== undefined && (!Array.isArray(saved.settings.customTriggers) || !saved.settings.customTriggers.every((item) => typeof item === "string"))) throw new Error("Liste des déclencheurs invalide.");
   for (const [key, rec] of Object.entries(saved.days)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || todayKey(parseKey(key)) !== key || !rec || typeof rec !== "object" || Array.isArray(rec)) throw new Error("Une journée de l'historique contient une date invalide.");
-    if (rec.jointAt !== undefined && (!Array.isArray(rec.jointAt) || !rec.jointAt.every((entry) => typeof entry === "number" ? Number.isFinite(entry) : entry && typeof entry === "object" && Number.isFinite(Number(entry.t))))) throw new Error("Une entrée de joint est invalide pour le " + key + ".");
+    if (rec.jointAt !== undefined && (!Array.isArray(rec.jointAt) || !rec.jointAt.every((entry) => { const stamp = typeof entry === "number" ? entry : entry && typeof entry === "object" && !Array.isArray(entry) && typeof entry.t === "number" ? entry.t : NaN; const start = parseKey(key).getTime(); const end = parseKey(shiftKey(key, 1)).getTime(); return Number.isFinite(stamp) && stamp >= start && stamp < end; }))) throw new Error("Une entrée de joint est invalide pour le " + key + ".");
     if (!rec.off || typeof rec.off !== "object" || Array.isArray(rec.off) || !["cannabis","cigs","papers"].every((id) => typeof rec.off[id] === "boolean")) throw new Error("Les trois cases d'une journée sont absentes ou invalides pour le " + key + ".");
   }
   return { startedAt: saved.startedAt || null, settings: { ...DEFAULTS, ...saved.settings }, days: saved.days };
