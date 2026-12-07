@@ -627,7 +627,7 @@ const audio = (() => {
     start() {
       try {
         const context = ensure();
-        speechSynthesis?.getVoices();
+        globalThis.speechSynthesis?.getVoices();
         if (!roomSrc && master && noiseBuf) {
           roomSrc = context.createBufferSource();
           roomSrc.buffer = noiseBuf; roomSrc.loop = true;
@@ -645,14 +645,14 @@ const audio = (() => {
     stop() {
       beatOn = false;
       clearTimeout(beatTimer); clearTimeout(crackleTimer);
-      try { speechSynthesis?.cancel(); } catch { /* ignore */ }
+      try { globalThis.speechSynthesis?.cancel(); } catch { /* ignore */ }
       try { roomSrc?.stop(); } catch { /* ignore */ }
       roomSrc = null; roomGain = null; master = null; noiseBuf = null;
       if (ctx) { ctx.close(); ctx = null; }
     },
     setMuted(muted) {
       if (master) master.gain.value = muted ? 0 : 0.9;
-      if (muted) { try { speechSynthesis?.cancel(); } catch { /* ignore */ } }
+      if (muted) { try { globalThis.speechSynthesis?.cancel(); } catch { /* ignore */ } }
     },
     setLit(lit) {
       const was = wantLit; wantLit = lit;
@@ -1355,7 +1355,7 @@ setInterval(() => {
   const host = document.getElementById("live-charts");
   if (host && ui.tab === "curves" && state.startedAt && !ui.panel) host.innerHTML = liveCharts();
 }, 15000);
-speechSynthesis?.addEventListener?.("voiceschanged", () => speechSynthesis.getVoices());
+globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => speechSynthesis.getVoices());
 </script>
 </body>
 </html>
