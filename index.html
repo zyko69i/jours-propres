@@ -125,6 +125,33 @@ select, .field { width: 100%; height: 3rem; border-radius: 1rem; border: 1px sol
 .day.open { background: #1c3326; color: var(--fg); }
 .day.today { box-shadow: inset 0 0 0 2px var(--fg); }
 .day:disabled { background: transparent; color: transparent; }
+.calendar-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:1.15rem 0 1rem; }
+.calendar-heading h2 { margin:.18rem 0 0; font-size:1.85rem; line-height:1.05; text-transform:capitalize; }
+.calendar-heading p { margin:0; }
+.calendar-arrows { display:flex; gap:.45rem; }
+.calendar-arrow { width:2.65rem; height:2.65rem; border:1px solid var(--line); border-radius:50%; background:var(--surface); color:var(--fg); font-size:1.5rem; display:grid; place-items:center; }
+.calendar-arrow:disabled { opacity:.28; }
+.calendar-card { padding:1rem .75rem .85rem; border:1px solid color-mix(in srgb,var(--line) 85%,transparent); border-radius:1.35rem; background:linear-gradient(155deg,#12251a 0%,#0b1710 100%); box-shadow:0 16px 38px #0003; }
+.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.38rem; }
+.calendar-dow { text-align:center; color:var(--muted); font-size:.68rem; font-weight:500; padding:0 0 .45rem; }
+.calendar-empty { aspect-ratio:1; }
+.calendar-day { position:relative; min-width:0; aspect-ratio:1; border:1px solid #294333; border-radius:.85rem; background:#17291e; color:var(--fg); font-size:.9rem; font-weight:500; display:flex; align-items:center; justify-content:center; transition:transform .15s,border-color .15s,background .15s; }
+.calendar-day:active:not(:disabled) { transform:scale(.94); }
+.calendar-day.clean { background:color-mix(in srgb,var(--good) 18%,#102117); border-color:color-mix(in srgb,var(--good) 52%,#294333); color:var(--good); }
+.calendar-day.fail,.calendar-day.missed { background:color-mix(in srgb,var(--bad) 17%,#102117); border-color:color-mix(in srgb,var(--bad) 48%,#294333); color:#ff9b8b; }
+.calendar-day.mixed { background:linear-gradient(135deg,color-mix(in srgb,var(--good) 20%,#102117) 0 49%,color-mix(in srgb,var(--bad) 20%,#102117) 51% 100%); border-color:#80634a; color:var(--fg); }
+.calendar-day.open { background:#1b3526; border-color:#55785d; color:var(--fg); }
+.calendar-day.today { outline:2px solid var(--fg); outline-offset:2px; }
+.calendar-day.selected { box-shadow:0 0 0 3px color-mix(in srgb,var(--warm) 65%,transparent); border-color:var(--warm); }
+.calendar-day.clean::after,.calendar-day.fail::after,.calendar-day.missed::after,.calendar-day.mixed::after,.calendar-day.open::after { content:""; position:absolute; width:.28rem; height:.28rem; border-radius:50%; bottom:.28rem; background:currentColor; opacity:.9; }
+.calendar-day:disabled { opacity:.22; background:#0b1710; border-color:#203329; color:var(--muted); }
+.calendar-legend { display:flex; flex-wrap:wrap; gap:.55rem .9rem; margin-top:1rem; padding-top:.85rem; border-top:1px solid #294333; }
+.calendar-legend span { display:inline-flex; align-items:center; gap:.35rem; color:var(--muted); font-size:.68rem; }
+.calendar-legend i { width:.42rem; height:.42rem; display:inline-block; border-radius:50%; }
+.calendar-detail { margin-top:1rem; padding:1.1rem; border-radius:1.25rem; background:linear-gradient(155deg,#14271c,#0d1912); border-color:#294333; }
+.calendar-detail .serif { font-size:1.55rem!important; }
+.calendar-streak { display:flex; align-items:center; justify-content:space-between; margin-top:1rem; padding:.9rem 1rem; border:1px solid var(--line); border-radius:1rem; background:var(--surface); }
+.calendar-streak strong { color:var(--good); font-family:Fraunces,Palatino,serif; font-size:1.35rem; }
 .detail { margin-top: 1rem; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: var(--surface); }
 .curve { width: 100%; height: 220px; display: block; }
 .bars { display: flex; align-items: flex-end; gap: 3px; height: 92px; }
@@ -828,11 +855,12 @@ function viewCal() {
   const cells = monthCells(ui.month.y, ui.month.m);
   const bill = costs(state.settings);
   const days = cells.map((d) => {
-    if (!d) return `<button class="day" disabled></button>`;
+    if (!d) return `<span class="calendar-empty" aria-hidden="true"></span>`;
     const key = todayKey(new Date(ui.month.y, ui.month.m, d));
     const st = statusFor(key, today, startKey, state.days[key]);
-    const cls = ["day", st, key === today ? "today" : ""].filter(Boolean).join(" ");
-    return `<button class="${cls}" data-act="pick" data-key="${key}" ${st === "before" || st === "future" ? "disabled" : ""}>${d}</button>`;
+    const cls = ["day", "calendar-day", st, key === today ? "today" : "", ui.picked === key ? "selected" : ""].filter(Boolean).join(" ");
+    const disabled = st === "before" || st === "future";
+    return `<button class="${cls}" data-act="pick" data-key="${key}" aria-label="${esc(longDate(key))}" aria-pressed="${ui.picked === key}" ${disabled ? "disabled" : ""}>${d}</button>`;
   }).join("");
   let detail = "";
   if (ui.picked) {
@@ -841,17 +869,30 @@ function viewCal() {
     const off = st === "missed" || !rec ? { cannabis: false, cigs: false, papers: false } : rec.off;
     const money = split(off, bill);
     const labels = { before: "Avant le chrono", future: "Pas encore", open: "En cours", clean: "Propre", mixed: "Incomplète", fail: "Ratée", missed: "Sans verdict" };
-    detail = `<div class="detail"><p class="kicker">${esc(longDate(ui.picked))}</p><p class="serif" style="font-size:1.6rem;margin:.2rem 0">${labels[st]}</p>
+    detail = `<div class="detail calendar-detail"><p class="kicker">${esc(longDate(ui.picked))}</p><p class="serif" style="font-size:1.6rem;margin:.2rem 0">${labels[st]}</p>
       <p>Humeur ${rec?.mood ?? "—"} · ${esc(rec?.trigger || "pas de déclencheur")}</p>
       ${([...((rec?.jointAt || []))].sort((a, b) => jointTime(a) - jointTime(b)).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
       <p class="muted">${euro(money.saved)} tenus, ${euro(money.spent)} partis${rec?.lockedAt ? ` · verdict ${clock(rec.lockedAt)}` : ""}</p></div>`;
   }
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
     <div class="pad" style="padding-bottom:8rem">
-      <div class="row"><button class="iconbtn" data-act="month" data-dir="-1" ${canPrev ? "" : "disabled"} aria-label="Mois précédent">‹</button><h2 class="serif" style="text-transform:capitalize;font-size:1.6rem">${esc(monthTitle(ui.month.y, ui.month.m))}</h2><button class="iconbtn" data-act="month" data-dir="1" ${canNext ? "" : "disabled"} aria-label="Mois suivant">›</button></div>
-      <div class="grid" style="margin:.6rem 0">${["L","M","M","J","V","S","D"].map((d) => `<span class="dow">${d}</span>`).join("")}${days}</div>
-      ${detail}
-      <p class="muted" style="margin-top:1rem">Série en cours · Jour ${streak()}</p>
+      <section aria-label="Calendrier de suivi">
+        <div class="calendar-heading">
+          <div><p class="kicker">Ton historique</p><h2 class="serif">${esc(monthTitle(ui.month.y, ui.month.m))}</h2></div>
+          <div class="calendar-arrows"><button class="calendar-arrow" data-act="month" data-dir="-1" ${canPrev ? "" : "disabled"} aria-label="Mois précédent">‹</button><button class="calendar-arrow" data-act="month" data-dir="1" ${canNext ? "" : "disabled"} aria-label="Mois suivant">›</button></div>
+        </div>
+        <div class="calendar-card">
+          <div class="calendar-grid">${["L","M","M","J","V","S","D"].map((d) => `<span class="calendar-dow">${d}</span>`).join("")}${days}</div>
+          <div class="calendar-legend">
+            <span><i style="background:var(--good)"></i>Propre</span>
+            <span><i style="background:var(--bad)"></i>Consommation</span>
+            <span><i style="background:#d9a64b"></i>Mixte</span>
+            <span><i style="background:#55785d"></i>En cours</span>
+          </div>
+        </div>
+        ${detail}
+        <div class="calendar-streak"><span class="muted">Série en cours</span><strong>Jour ${streak()}</strong></div>
+      </section>
     </div>${nav()}</div>`;
 }
 
