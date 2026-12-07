@@ -1,27 +1,912 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0c0c0c">
-  <meta name="color-scheme" content="dark">
-  <meta name="format-detection" content="telephone=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Jours Propres">
-  <title>Jours Propres</title>
-  <meta name="description" content="Cannabis, clopes, feuilles. Le compte, sans discours.">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css">
-  <style>html,body{background:#0c0c0c;color:#f2f2f2}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0b0a">
+<meta name="description" content="Jours Propres — miroir honnête pour arrêter cannabis et cigarettes. Pas de points. La vérité du jour.">
+<title>Jours Propres</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,600&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0b0a;
+  --surface: #161412;
+  --fg: #f4f0ea;
+  --muted: #a39b92;
+  --line: #2c2824;
+  --good: #9cba7a;
+  --bad: #e15a4a;
+  --warm: #c4a574;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: Outfit, "Avenir Next", sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--good); outline-offset: 3px; }
+#app { min-height: 100dvh; }
+.shell { position: relative; min-height: 100dvh; }
+.wrap { position: relative; z-index: 1; max-width: 28rem; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+.pad { padding: 0 1.25rem; }
+.kicker { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.serif { font-family: Fraunces, Palatino, serif; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(1.9rem, 7vw, 2.4rem); line-height: 1.15; margin: .8rem 0 0; }
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; justify-content: center; background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+}
+.nav inner, .tabs { display: flex; width: 100%; max-width: 28rem; }
+.tab { flex: 1; height: 4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; font-size: .75rem; color: var(--muted); }
+.tab.on { color: var(--fg); }
+.dot { width: .4rem; height: .4rem; border-radius: 99px; background: currentColor; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: .75rem .75rem 0; }
+.iconbtn { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 99px; }
+.heart { color: var(--bad); }
+.heart.quiet { color: var(--muted); }
+.heart.beat { animation: beat 1.12s ease-in-out infinite; transform-origin: center; }
+.pulse { animation: pulse 1.8s ease-in-out infinite; }
+.why { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: .45rem 0; font-family: Fraunces, Palatino, serif; font-size: 1.45rem; }
+.why::placeholder { color: var(--muted); }
+.row { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+.capital { position: relative; text-align: center; padding: 1.4rem 0 1rem; }
+.capital .figure { font-family: Fraunces, Palatino, serif; font-size: clamp(3.2rem, 16vw, 4.6rem); letter-spacing: -.04em; line-height: .92; font-weight: 560; }
+.ember { position: absolute; left: 50%; top: 46%; width: min(88vw, 28rem); height: 12rem; transform: translate(-50%, -50%); filter: blur(18px); pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--bad) 70%, transparent), transparent 68%); opacity: .9; }
+.quiet-room .ember { background: radial-gradient(circle, color-mix(in srgb, var(--good) 32%, transparent), transparent 70%); opacity: .5; }
+.sting .ember { animation: flare .7s ease-out 2; }
+.toggle { width: 100%; min-height: 4rem; display: flex; align-items: center; gap: .75rem; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: .75rem 1rem; margin-bottom: .5rem; }
+.toggle.on { border-color: var(--good); color: var(--fg); }
+.toggle:disabled { opacity: .7; }
+.switch { width: 3.4rem; height: 2rem; border-radius: 99px; background: var(--line); position: relative; flex: none; }
+.toggle.on .switch { background: var(--good); }
+.knob { position: absolute; top: .2rem; left: .2rem; width: 1.6rem; height: 1.6rem; border-radius: 99px; background: var(--fg); transition: left .15s; }
+.toggle.on .knob { left: 1.6rem; }
+input[type="range"] { width: 100%; accent-color: var(--warm); }
+select, .field { width: 100%; height: 3rem; border-radius: 1rem; border: 1px solid var(--line); background: var(--surface); padding: 0 .8rem; }
+.consigne { background: color-mix(in srgb, var(--warm) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warm) 48%, transparent); border-radius: 1rem; padding: 1rem; }
+.verdict { position: sticky; bottom: 5.2rem; z-index: 5; background: var(--bg); padding-top: .4rem; }
+.cta { width: 100%; height: 3.5rem; border-radius: 99px; font-weight: 500; }
+.cta.good { background: var(--good); color: #14120e; }
+.cta.bad { background: var(--bad); color: var(--fg); }
+.cta.ink { background: var(--fg); color: #14120e; }
+.ghost { height: 3rem; width: 100%; border-radius: 99px; border: 1px solid var(--bad); color: var(--bad); }
+.whisper { position: fixed; z-index: 25; left: 50%; bottom: 6.2rem; width: min(22rem, calc(100% - 2rem)); transform: translateX(-50%); text-align: center; pointer-events: none; font-family: Fraunces, Palatino, serif; font-size: 1.35rem; line-height: 1.2; }
+.sheet, .panel { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 72%, transparent); display: flex; align-items: flex-end; justify-content: center; }
+.panel { background: var(--bg); align-items: stretch; }
+.sheet box, .card { width: 100%; max-width: 28rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1.4rem 1.4rem 0 0; padding: .4rem .4rem 1.6rem; }
+.panel .card { background: var(--bg); border: 0; border-radius: 0; max-width: 28rem; margin: 0 auto; min-height: 100%; padding: 0 0 2rem; }
+.item { display: block; width: 100%; text-align: left; min-height: 3rem; padding: .7rem .8rem; border-radius: .8rem; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
+.dow { text-align: center; font-size: .72rem; color: var(--muted); }
+.day { aspect-ratio: 1; border-radius: .7rem; border: 1px solid transparent; background: #1c1916; color: var(--muted); font-size: .85rem; }
+.day.clean { background: color-mix(in srgb, var(--good) 78%, #14120e); color: #14120e; }
+.day.fail, .day.missed { background: color-mix(in srgb, var(--bad) 78%, #14120e); color: #fff; }
+.day.mixed { background: linear-gradient(135deg, color-mix(in srgb, var(--good) 75%, #14120e) 50%, color-mix(in srgb, var(--bad) 75%, #14120e) 50%); color: #14120e; }
+.day.open { background: #2a2622; color: var(--fg); }
+.day.today { box-shadow: inset 0 0 0 2px var(--fg); }
+.day:disabled { background: transparent; color: transparent; }
+.detail { margin-top: 1rem; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: var(--surface); }
+.curve { width: 100%; height: 220px; display: block; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 92px; }
+.bar { flex: 1; min-width: 0; border-radius: 3px 3px 0 0; }
+.bar.g { background: var(--good); }
+.bar.r { background: var(--bad); }
+.help { display: flex; justify-content: space-between; align-items: center; min-height: 3.5rem; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: 0 1rem; text-decoration: none; color: inherit; margin-top: .5rem; }
+.lab { display: block; margin-top: .9rem; }
+.lab span { display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .3rem; }
+.ref { font-size: .8rem; color: var(--muted); }
+.smoke, .grain { position: fixed; inset: 0; pointer-events: none; }
+.puff { position: absolute; border-radius: 99px; filter: blur(36px); background: radial-gradient(circle, color-mix(in srgb, var(--warm) 55%, transparent), transparent 68%); animation: rise 18s linear infinite; opacity: .4; }
+.lit .puff { opacity: .72; }
+.p1 { width: 58vw; height: 42vh; left: -8%; bottom: -12%; }
+.p2 { width: 46vw; height: 36vh; right: -10%; bottom: -6%; animation-duration: 22s; animation-delay: -8s; }
+.p3 { width: 40vw; height: 30vh; left: 28%; bottom: -18%; animation-duration: 26s; animation-delay: -3s; }
+.grain { opacity: .16; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.55'/></svg>"); mix-blend-mode: overlay; }
+.story { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 1.5rem 2rem; }
+.foot { display: flex; justify-content: space-between; padding: 0 1rem 1.5rem; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 18% { transform: scale(1.16); } 32% { transform: scale(1); } 46% { transform: scale(1.1); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes rise { 0% { transform: translateY(8%) scale(1); } 100% { transform: translateY(-70%) scale(1.3); } }
+@keyframes flare { 0% { opacity: .4; } 40% { opacity: 1; } 100% { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) {
+  .heart.beat, .pulse, .puff, .sting .ember { animation: none; }
+}
+</style>
 </head>
 <body>
-  <div id="app"></div>
-  <noscript><p class="noscript">JavaScript est nécessaire.</p></noscript>
-  <script src="logic.js"></script>
-  <script src="app.js"></script>
+<div id="app"></div>
+<script>
+const KEY = "jours-propres-v1";
+const SUBSTANCES = [
+  ["cannabis", "Cannabis", "herbe"],
+  ["cigs", "Clopes", "tabac"],
+  ["papers", "Feuilles", "OCB, cartons"],
+];
+const SITUATIONS = ["Café du matin", "Repas", "Trajet", "Pause", "Soirée seul", "Après le taf"];
+const STATES = ["Stress", "Ennui", "Fatigue", "Contrariété", "Manque physique", "Autre"];
+const ADVICE = {
+  "Café du matin": "Bois l'eau avant le café. Sors de la cuisine.",
+  "Repas": "Finis l'assiette. Change de pièce avant que les mains cherchent.",
+  "Trajet": "Change de trajet, ou descends un arrêt plus tôt.",
+  "Pause": "La pause n'est pas le joint. Marche dix minutes, sans téléphone.",
+  "Soirée seul": "Appelle quelqu'un. Même trente secondes.",
+  "Après le taf": "Ne rentre pas tout de suite. Fais le tour du pâté de maisons.",
+  "Stress": "Souffle plus longtemps que tu inspires. Quatre fois.",
+  "Ennui": "Occupe les mains. Vaisselle, douche, un étage à pied.",
+  "Fatigue": "Mange, bois, allonge-toi. Le manque profite du vide.",
+  "Contrariété": "Écris la phrase que tu rumines. Une ligne. Puis range le téléphone.",
+  "Manque physique": "Ça monte et ça redescend. Dix minutes. Eau, ou une douche.",
+  "Autre": "Nomme ce qui se passe. Un mot. Ensuite tu bouges.",
+};
+const DEFAULTS = {
+  pricePerGram: 8, gramsPerDay: 1.5, gramsPerJoint: 0.115, jointsPerDay: 13,
+  packPrice: 13, cigsPerPack: 20, cigsPerDay: 15, bookletPrice: 1.25, sheetsPerBooklet: 32,
+  why: "", sound: true, customTriggers: [],
+};
+const CARDS = [
+  ["Les chiffres", "Vingt-deux euros trente par jour. Huit euros le gramme, zéro virgule un quinze par joint, treize euros le paquet.", "Tu touches à rien, l'appli tourne avec ça. Tu veux ajuster : Réglages, dix secondes."],
+  ["T'as fumé", "Vingt-deux euros trente par jour, six cent soixante-huit par mois.", "C'est pas une opinion. C'est ta facture."],
+  ["Trois cases", "Cannabis, clopes, feuilles. Tu coches ce que tu lâches, le chiffre monte.", "Pas de badge. Pas de médaille."],
+  ["Le soir", "Le verdict verrouille la journée. C'est là que tu te mens le plus facilement.", "Alors c'est là qu'on te demande la vérité."],
+  ["Trois sur cinq", "Ton humeur tombe, une consigne s'affiche.", "Pas un psy. Une phrase."],
+  ["Le chrono", "Appuie sur Commencer. Il démarre tout de suite, même si tu fumes encore.", "Chaque jour sans coche, c'est vingt-deux euros trente de plus qui s'en vont."],
+  ["Ton cœur", "Dès que tu entres, il se met à battre.", "Pas pour te faire peur. Pour te rappeler que c'est réel."],
+];
+const LINES = {
+  clean: "Noté. Rien d'autre.",
+  fail: "Hé. T'as craqué. Vingt-deux euros trente, partis.",
+  mixed: "Pas tout. Série à zéro.",
+  cannabis: "Le briquet a répondu.",
+  cigs: "Le briquet, encore.",
+  papers: "Le papier se souvient.",
+  mood: "Appelle quelqu'un. Marche dix minutes.",
+  start: "Ça bat. Même si tu fumes encore.",
+};
+
+const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false };
+let state = load();
+const app = document.getElementById("app");
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+    const saved = raw && raw.state ? raw.state : raw;
+    if (!saved) return fresh();
+    return {
+      startedAt: saved.startedAt || null,
+      settings: { ...DEFAULTS, ...(saved.settings || {}) },
+      days: saved.days || {},
+    };
+  } catch {
+    return fresh();
+  }
+}
+function fresh() {
+  return { startedAt: null, settings: { ...DEFAULTS, customTriggers: [] }, days: {} };
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify({ state: { startedAt: state.startedAt, settings: state.settings, days: state.days }, version: 0 }));
+}
+function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function euro(n) { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n); }
+function pad(n) { return String(n).padStart(2, "0"); }
+function todayKey(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function parseKey(key) { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); }
+function shiftKey(key, n) { const d = parseKey(key); d.setDate(d.getDate() + n); return todayKey(d); }
+function eachKey(from, to) {
+  const out = [];
+  let k = from;
+  while (k <= to && out.length < 4000) { out.push(k); k = shiftKey(k, 1); }
+  return out;
+}
+function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null }; }
+function isFull(off) { return off.cannabis && off.cigs && off.papers; }
+function isNone(off) { return !off.cannabis && !off.cigs && !off.papers; }
+function costs(s) {
+  const d = DEFAULTS;
+  const same = ["pricePerGram","gramsPerDay","gramsPerJoint","jointsPerDay","packPrice","cigsPerPack","cigsPerDay","bookletPrice","sheetsPerBooklet"].every((k) => s[k] === d[k]);
+  if (same) return { cannabis: 12, cigs: 9.8, papers: 0.5, total: 22.3 };
+  const cannabis = round2(Math.max(0, s.gramsPerDay) * Math.max(0, s.pricePerGram));
+  const cigs = round2(Math.max(0, s.cigsPerDay) * (Math.max(0, s.packPrice) / Math.max(1, s.cigsPerPack)));
+  const papers = round2((Math.max(0, s.jointsPerDay) * Math.max(0, s.bookletPrice)) / Math.max(1, s.sheetsPerBooklet));
+  return { cannabis, cigs, papers, total: round2(cannabis + cigs + papers) };
+}
+function split(off, c) {
+  let saved = 0, spent = 0;
+  for (const [id] of SUBSTANCES) { if (off[id]) saved += c[id]; else spent += c[id]; }
+  return { saved: round2(saved), spent: round2(spent) };
+}
+function offFor(key, today, rec) {
+  if (key < today && !rec?.lockedAt) return { cannabis: false, cigs: false, papers: false };
+  return rec?.off || { cannabis: false, cigs: false, papers: false };
+}
+function statusFor(key, today, start, rec) {
+  if (key < start) return "before";
+  if (key > today) return "future";
+  if (key === today && !rec?.lockedAt) return "open";
+  if (!rec?.lockedAt) return "missed";
+  if (isFull(rec.off)) return "clean";
+  if (isNone(rec.off)) return "fail";
+  return "mixed";
+}
+function streak(now = new Date()) {
+  if (!state.startedAt) return 0;
+  const start = todayKey(new Date(state.startedAt));
+  const today = todayKey(now);
+  let cursor = today;
+  const rec = state.days[today];
+  if (!rec?.lockedAt || !isFull(rec.off)) {
+    if (today <= start) return 0;
+    cursor = shiftKey(today, -1);
+  }
+  let n = 0;
+  while (cursor >= start) {
+    const day = state.days[cursor];
+    if (!day?.lockedAt || !isFull(day.off)) break;
+    n += 1;
+    cursor = shiftKey(cursor, -1);
+  }
+  return n;
+}
+function totals(now = new Date()) {
+  if (!state.startedAt) return { saved: 0, spent: 0 };
+  const c = costs(state.settings);
+  const today = todayKey(now);
+  let saved = 0, spent = 0;
+  for (const key of eachKey(todayKey(new Date(state.startedAt)), today)) {
+    const money = split(offFor(key, today, state.days[key]), c);
+    saved += money.saved; spent += money.spent;
+  }
+  return { saved: round2(saved), spent: round2(spent) };
+}
+function series(now = new Date()) {
+  const c = costs(state.settings);
+  const points = [{ key: "start", label: "0", saved: 0, spentLine: 0, bar: 0, clean: true }];
+  if (!state.startedAt) return points;
+  const today = todayKey(now);
+  let saved = 0, spent = 0;
+  for (const key of eachKey(todayKey(new Date(state.startedAt)), today)) {
+    const rec = state.days[key];
+    const off = offFor(key, today, rec);
+    const money = split(off, c);
+    saved = round2(saved + money.saved);
+    spent = round2(spent + money.spent);
+    const green = isFull(off) && (Boolean(rec?.lockedAt) || key === today);
+    const d = parseKey(key);
+    points.push({ key, label: `${d.getDate()}/${d.getMonth() + 1}`, saved, spentLine: -spent, bar: green ? money.saved : money.spent, clean: green });
+  }
+  return points;
+}
+function advice(mood, trigger) {
+  if (mood > 3) return null;
+  return ADVICE[trigger] || "Appelle quelqu'un, sors marcher dix minutes, bois un verre d'eau.";
+}
+function elapsed(from, now) {
+  const s = Math.max(0, Math.floor((now - new Date(from).getTime()) / 1000));
+  const days = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return days > 0 ? `${days}j ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+function clock(iso) { return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso)); }
+function longDate(key) { return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(parseKey(key)); }
+function monthTitle(y, m) { return new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(new Date(y, m, 1)); }
+function monthCells(y, m) {
+  const first = new Date(y, m, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const count = new Date(y, m + 1, 0).getDate();
+  const cells = Array(lead).fill(null);
+  for (let d = 1; d <= count; d++) cells.push(d);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+function esc(s) {
+  const map = { "&": "amp", "<": "lt", ">": "gt", '"': "quot", "'": "#39" };
+  return String(s ?? "").replace(/[&<>"']/g, (c) => "&" + map[c] + ";");
+}
+function todayRec() { const k = todayKey(); return state.days[k] || blankDay(); }
+
+const audio = (() => {
+  let ctx, master, roomGain, roomSrc, noiseBuf, beatOn = false, wantLit = true, beatTimer = 0, crackleTimer = 0;
+  function ensure() {
+    if (!ctx) ctx = new AudioContext();
+    if (ctx.state === "suspended") ctx.resume();
+    if (!noiseBuf) {
+      const len = ctx.sampleRate * 2;
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; data[i] = last * 3.2; }
+    }
+    if (!master) { master = ctx.createGain(); master.gain.value = state.settings.sound ? 0.9 : 0; master.connect(ctx.destination); }
+    return ctx;
+  }
+  function burst(seconds) {
+    const length = Math.floor(ctx.sampleRate * seconds);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+  function env(when, peak, dur) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak), when + Math.min(0.03, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    return g;
+  }
+  function thump(when, freq, dur, peak) {
+    const osc = ctx.createOscillator();
+    const g = env(when, peak, dur);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, when);
+    osc.frequency.exponentialRampToValueAtTime(32, when + dur);
+    osc.connect(g).connect(master);
+    osc.start(when); osc.stop(when + dur + 0.02);
+  }
+  function scheduleBeat() {
+    if (!beatOn || !ctx || !master) return;
+    const now = ctx.currentTime;
+    thump(now + 0.02, 64, 0.14, 0.28);
+    thump(now + 0.18, 46, 0.12, 0.16);
+    beatTimer = setTimeout(scheduleBeat, 980 + Math.random() * 160);
+  }
+  function crackle() {
+    if (!ctx || !master || !beatOn || !wantLit || !state.settings.sound) return;
+    const when = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = burst(0.05);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1800 + Math.random() * 1600;
+    const g = env(when, 0.05, 0.05);
+    src.connect(filter).connect(g).connect(master);
+    src.start(when); src.stop(when + 0.06);
+  }
+  function scheduleCrackle() {
+    if (!beatOn || !wantLit) return;
+    crackle();
+    crackleTimer = setTimeout(scheduleCrackle, 3500 + Math.random() * 8000);
+  }
+  function lighter(when) {
+    const click = ctx.createOscillator();
+    const cg = env(when, 0.07, 0.03);
+    click.type = "square"; click.frequency.value = 1600;
+    click.connect(cg).connect(master);
+    click.start(when); click.stop(when + 0.04);
+    const src = ctx.createBufferSource();
+    src.buffer = burst(0.16);
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 1400;
+    const g = env(when, 0.14, 0.16);
+    src.connect(hp).connect(g).connect(master);
+    src.start(when); src.stop(when + 0.17);
+  }
+  function paper(when) {
+    const src = ctx.createBufferSource();
+    src.buffer = burst(0.28);
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 2800;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(0.08, when + 0.04);
+    g.gain.linearRampToValueAtTime(0.02, when + 0.1);
+    g.gain.linearRampToValueAtTime(0.09, when + 0.16);
+    g.gain.linearRampToValueAtTime(0.0001, when + 0.28);
+    src.connect(hp).connect(g).connect(master);
+    src.start(when); src.stop(when + 0.3);
+  }
+  function inhale(when) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf || burst(0.8);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass"; filter.Q.value = 0.8;
+    filter.frequency.setValueAtTime(2000, when);
+    filter.frequency.exponentialRampToValueAtTime(420, when + 0.7);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(0.07, when + 0.35);
+    g.gain.linearRampToValueAtTime(0.0001, when + 0.85);
+    src.connect(filter).connect(g).connect(master);
+    src.start(when); src.stop(when + 0.9);
+  }
+  function tick(when) {
+    const osc = ctx.createOscillator();
+    const g = env(when, 0.05, 0.05);
+    osc.type = "sine"; osc.frequency.value = 880;
+    osc.connect(g).connect(master);
+    osc.start(when); osc.stop(when + 0.06);
+  }
+  function trombone(when) {
+    [392, 349, 311, 247].forEach((freq, index) => {
+      const t = when + index * 0.26;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq * 1.04, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.9, t + 0.24);
+      filter.type = "lowpass"; filter.Q.value = 7;
+      filter.frequency.setValueAtTime(1600, t);
+      filter.frequency.exponentialRampToValueAtTime(380, t + 0.24);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.08, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      osc.connect(filter).connect(g).connect(master);
+      osc.start(t); osc.stop(t + 0.27);
+    });
+  }
+  function say(text) {
+    if (!state.settings.sound || !window.speechSynthesis) return false;
+    try {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "fr-FR"; utter.rate = 0.88; utter.pitch = 0.68; utter.volume = 1;
+      const voices = speechSynthesis.getVoices();
+      const voice = voices.find((v) => v.lang.toLowerCase().startsWith("fr") && /thomas|paul|hugues|male|denis|daniel/i.test(v.name))
+        || voices.find((v) => v.lang.toLowerCase().startsWith("fr"));
+      if (voice) utter.voice = voice;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+      return true;
+    } catch { return false; }
+  }
+  function buzz(pattern) { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } }
+  return {
+    start() {
+      try {
+        const context = ensure();
+        speechSynthesis?.getVoices();
+        if (!roomSrc && master && noiseBuf) {
+          roomSrc = context.createBufferSource();
+          roomSrc.buffer = noiseBuf; roomSrc.loop = true;
+          const low = context.createBiquadFilter();
+          low.type = "lowpass"; low.frequency.value = 360;
+          roomGain = context.createGain();
+          roomGain.gain.value = wantLit ? 0.03 : 0.012;
+          roomSrc.connect(low).connect(roomGain).connect(master);
+          roomSrc.start();
+        }
+        if (!beatOn) { beatOn = true; scheduleBeat(); if (wantLit) scheduleCrackle(); }
+        if (master) master.gain.value = state.settings.sound ? 0.9 : 0;
+      } catch { /* optional */ }
+    },
+    stop() {
+      beatOn = false;
+      clearTimeout(beatTimer); clearTimeout(crackleTimer);
+      try { speechSynthesis?.cancel(); } catch { /* ignore */ }
+      try { roomSrc?.stop(); } catch { /* ignore */ }
+      roomSrc = null; roomGain = null; master = null; noiseBuf = null;
+      if (ctx) { ctx.close(); ctx = null; }
+    },
+    setMuted(muted) {
+      if (master) master.gain.value = muted ? 0 : 0.9;
+      if (muted) { try { speechSynthesis?.cancel(); } catch { /* ignore */ } }
+    },
+    setLit(lit) {
+      const was = wantLit; wantLit = lit;
+      if (roomGain && ctx) roomGain.gain.linearRampToValueAtTime(lit ? 0.03 : 0.012, ctx.currentTime + 0.4);
+      if (lit && beatOn && !was) scheduleCrackle();
+      if (!lit) clearTimeout(crackleTimer);
+    },
+    greet() { try { ensure(); if (!say(LINES.start)) tick(ctx.currentTime); } catch { /* ignore */ } },
+    toggle(kind, on) {
+      try {
+        ensure();
+        const when = ctx.currentTime;
+        if (on) { tick(when); buzz(8); return; }
+        buzz([12, 30, 12]);
+        if (kind === "papers") paper(when); else lighter(when);
+        if (kind !== "papers") inhale(when + 0.05);
+        say(LINES[kind]);
+      } catch { /* ignore */ }
+    },
+    lock(kind) {
+      try {
+        ensure();
+        const when = ctx.currentTime;
+        say(LINES[kind]);
+        if (kind === "clean") { tick(when); buzz(15); return; }
+        inhale(when);
+        buzz([40, 50, 40, 50, 80]);
+        trombone(when + 0.35);
+      } catch { /* ignore */ }
+    },
+    mood() {
+      try {
+        ensure();
+        const osc = ctx.createOscillator();
+        const g = env(ctx.currentTime, 0.04, 0.45);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(196, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.45);
+        osc.connect(g).connect(master);
+        osc.start(); osc.stop(ctx.currentTime + 0.5);
+        say(LINES.mood);
+        buzz([20, 40, 20]);
+      } catch { /* ignore */ }
+    },
+  };
+})();
+
+function flash(text, harsh) {
+  ui.line = text;
+  ui.sting = harsh;
+  render();
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => { ui.line = ""; ui.sting = false; render(); }, harsh ? 2000 : 3400);
+  if (harsh) setTimeout(() => { ui.sting = false; document.querySelector(".shell")?.classList.remove("sting"); }, 2000);
+}
+function heart(beating, quiet) {
+  return `<button class="iconbtn heart ${quiet ? "quiet" : ""} ${beating ? "beat" : ""}" data-act="actions" aria-label="Actions et consignes"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 20s-7-4.35-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.65-7 9-7 9z" fill="currentColor"/></svg></button>`;
+}
+function atmosphere(lit) {
+  return `<div class="smoke ${lit ? "lit" : ""}" aria-hidden><div class="puff p1"></div><div class="puff p2"></div><div class="puff p3"></div></div><div class="grain"></div>`;
+}
+function nav() {
+  const item = (id, label, icon) => `<button class="tab ${ui.tab === id ? "on" : ""}" data-act="tab" data-tab="${id}">${icon}<span>${label}</span></button>`;
+  return `<nav class="nav"><div class="tabs">${item("today", "Jour", '<span class="dot"></span>')}${item("cal", "Calendrier", '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>')}${item("curves", "Courbes", '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M7 15c2-6 4-1 6-5s3 2 7-4"/></svg>')}</div></nav>`;
+}
+
+function viewOnboard() {
+  const last = ui.step >= CARDS.length;
+  const card = CARDS[ui.step] || CARDS[0];
+  return `${atmosphere(false)}<div class="wrap"><div class="top"><span class="iconbtn heart quiet"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 20s-7-4.35-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.65-7 9-7 9z" fill="currentColor"/></svg></span><p class="kicker">${last ? "Commencer" : `${ui.step + 1} / ${CARDS.length}`}</p><span style="width:2.75rem"></span></div>
+  <div class="story">${last
+    ? `<p class="kicker">Le chrono ne ment pas</p><h1>Même si tu fumes encore ce soir.</h1><p class="muted">Le cœur part. Le capital est à zéro. La courbe rouge commence à descendre.</p><button class="cta ink pulse" data-act="start" style="margin-top:2rem">Commencer</button>`
+    : `<p class="kicker">${esc(card[0])}</p><h1>${esc(card[1])}</h1><p class="muted">${esc(card[2])}</p>`}
+  </div>
+  ${last ? `<div class="foot"><button class="muted" data-act="back">Retour</button></div>` : `<div class="foot"><button class="muted" data-act="back" ${ui.step === 0 ? "disabled" : ""}>Retour</button><button data-act="next">Suivant</button></div>`}
+  </div>`;
+}
+
+function viewToday() {
+  const rec = todayRec();
+  const locked = Boolean(rec.lockedAt);
+  const bill = costs(state.settings);
+  const money = split(rec.off, bill);
+  const all = totals();
+  const month = Math.round(bill.total * 30);
+  const line = advice(rec.mood, rec.trigger);
+  const lit = !isFull(rec.off);
+  const opts = (list) => list.map((item) => `<option ${rec.trigger === item ? "selected" : ""}>${esc(item)}</option>`).join("");
+  const toggles = SUBSTANCES.map(([id, label, note]) => {
+    const on = rec.off[id];
+    return `<button class="toggle ${on ? "on" : ""}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${id}" ${locked ? "disabled" : ""}>
+      <span style="flex:1"><span style="display:block">${label}</span><span class="muted" style="font-size:.9rem">${on ? "lâché aujourd'hui" : "pas lâché"} · ${note}</span></span>
+      <span class="serif ${on ? "good" : "bad"}">${on ? "+" : "−"}${euro(bill[id])}</span>
+      <span class="switch"><span class="knob"></span></span></button>`;
+  }).join("");
+  return `${atmosphere(lit)}<div class="shell wrap ${lit ? "" : "quiet-room"} ${ui.sting ? "sting" : ""}">
+    <header class="top">${heart(true, false)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+    <div class="pad" style="flex:1;padding-bottom:8rem">
+      <label class="kicker" for="why">Pourquoi</label>
+      <input id="why" class="why" maxlength="140" placeholder="Une ligne. La tienne." value="${esc(state.settings.why)}">
+      <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${elapsed(state.startedAt, Date.now())}</p><p class="kicker">Chrono</p></div></div>
+      <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.6rem">Capital tenu</p><p class="serif bad num" style="font-size:1.5rem;margin:.6rem 0 0">− ${euro(all.spent)}</p><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · pas verrouillé"}</p></div>
+      ${toggles}
+      <div style="margin-top:1rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
+        <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
+        <input id="mood" type="range" min="1" max="5" step="1" value="${rec.mood}">
+        <div class="row muted" style="font-size:.75rem"><span>Bas</span><span>Haut</span></div>
+      </div>
+      ${line ? `<p class="consigne">${esc(line)}</p>` : ""}
+      <div style="margin-top:.6rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
+        <label class="kicker" for="trigger">Déclencheur</label>
+        <select id="trigger" style="margin-top:.4rem">
+          <option value="" ${rec.trigger ? "" : "selected"}>Pas encore nommé</option>
+          <optgroup label="Situations">${opts(SITUATIONS)}</optgroup>
+          <optgroup label="États">${opts(STATES)}</optgroup>
+          ${state.settings.customTriggers.length ? `<optgroup label="Les tiens">${opts(state.settings.customTriggers)}</optgroup>` : ""}
+        </select>
+        ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
+      </div>
+      <div class="verdict">${locked
+        ? `<div class="detail"><p class="kicker">Verdict</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isFull(rec.off) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Verrouillée à ${clock(rec.lockedAt)}. Plus de retouche.</p></div>`
+        : `<button class="cta ${isFull(rec.off) ? "good" : "bad"}" data-act="lock">${isFull(rec.off) ? "Verrouiller la journée" : "Verrouiller — pas tenue"}</button>`}
+      </div>
+    </div>
+    ${ui.line ? `<p class="whisper" role="status">${esc(ui.line)}</p>` : ""}
+    ${nav()}
+  </div>`;
+}
+
+function viewCal() {
+  const now = new Date();
+  if (!ui.month) ui.month = { y: now.getFullYear(), m: now.getMonth() };
+  const start = new Date(state.startedAt);
+  const today = todayKey(now);
+  const startKey = todayKey(start);
+  const canPrev = ui.month.y > start.getFullYear() || (ui.month.y === start.getFullYear() && ui.month.m > start.getMonth());
+  const canNext = ui.month.y < now.getFullYear() || ui.month.m < now.getMonth();
+  const cells = monthCells(ui.month.y, ui.month.m);
+  const bill = costs(state.settings);
+  const days = cells.map((d) => {
+    if (!d) return `<button class="day" disabled></button>`;
+    const key = todayKey(new Date(ui.month.y, ui.month.m, d));
+    const st = statusFor(key, today, startKey, state.days[key]);
+    const cls = ["day", st, key === today ? "today" : ""].filter(Boolean).join(" ");
+    return `<button class="${cls}" data-act="pick" data-key="${key}" ${st === "before" || st === "future" ? "disabled" : ""}>${d}</button>`;
+  }).join("");
+  let detail = "";
+  if (ui.picked) {
+    const rec = state.days[ui.picked];
+    const st = statusFor(ui.picked, today, startKey, rec);
+    const off = st === "missed" || !rec ? { cannabis: false, cigs: false, papers: false } : rec.off;
+    const money = split(off, bill);
+    const labels = { before: "Avant le chrono", future: "Pas encore", open: "En cours", clean: "Propre", mixed: "Incomplète", fail: "Ratée", missed: "Sans verdict" };
+    detail = `<div class="detail"><p class="kicker">${esc(longDate(ui.picked))}</p><p class="serif" style="font-size:1.6rem;margin:.2rem 0">${labels[st]}</p>
+      <p>Humeur ${rec?.mood ?? "—"} · ${esc(rec?.trigger || "pas de déclencheur")}</p>
+      <p class="muted">${euro(money.saved)} tenus, ${euro(money.spent)} partis${rec?.lockedAt ? ` · verdict ${clock(rec.lockedAt)}` : ""}</p></div>`;
+  }
+  return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+    <div class="pad" style="padding-bottom:8rem">
+      <div class="row"><button class="iconbtn" data-act="month" data-dir="-1" ${canPrev ? "" : "disabled"} aria-label="Mois précédent">‹</button><h2 class="serif" style="text-transform:capitalize;font-size:1.6rem">${esc(monthTitle(ui.month.y, ui.month.m))}</h2><button class="iconbtn" data-act="month" data-dir="1" ${canNext ? "" : "disabled"} aria-label="Mois suivant">›</button></div>
+      <div class="grid" style="margin:.6rem 0">${["L","M","M","J","V","S","D"].map((d) => `<span class="dow">${d}</span>`).join("")}${days}</div>
+      ${detail}
+      <p class="muted" style="margin-top:1rem">Série en cours · Jour ${streak()}</p>
+    </div>${nav()}</div>`;
+}
+
+function viewCurves() {
+  const points = series();
+  const last = points[points.length - 1];
+  const ecart = round2((last?.saved || 0) + (last?.spentLine || 0));
+  const w = 320, h = 200;
+  const vals = points.flatMap((p) => [p.saved, p.spentLine]);
+  const min = Math.min(0, ...vals), max = Math.max(0, ...vals);
+  const span = max - min || 1;
+  const line = (key) => points.map((p, i) => {
+    const x = (i / Math.max(1, points.length - 1)) * (w - 8) + 4;
+    const y = h - ((p[key] - min) / span) * (h - 16) - 8;
+    return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const zero = h - ((0 - min) / span) * (h - 16) - 8;
+  const bars = points.filter((p) => p.key !== "start");
+  const maxBar = Math.max(1, ...bars.map((p) => p.bar));
+  return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+    <div class="pad" style="padding-bottom:8rem">
+      <p class="kicker">Écart</p><p class="serif num" style="font-size:3rem;margin:.2rem 0">${euro(ecart)}</p>
+      <p class="muted">Tenu moins parti. Les deux courbes partent du clic.</p>
+      <p style="display:flex;gap:1rem"><span class="good">Verte · tenu</span><span class="bad">Rouge · parti</span></p>
+      <svg class="curve" viewBox="0 0 ${w} ${h}" role="img" aria-label="Courbes du capital">
+        <line x1="0" x2="${w}" y1="${zero}" y2="${zero}" stroke="#2c2824"/>
+        <path d="${line("saved")}" fill="none" stroke="#9cba7a" stroke-width="2.5"/>
+        <path d="${line("spentLine")}" fill="none" stroke="#e15a4a" stroke-width="2.5"/>
+        <text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#f4f0ea" font-family="Fraunces, serif" font-size="18">${esc(euro(ecart))}</text>
+      </svg>
+      <div class="bars">${bars.map((p) => `<div class="bar ${p.clean ? "g" : "r"}" style="height:${Math.max(6, (p.bar / maxBar) * 100)}%" title="${esc(p.label)} ${euro(p.bar)}"></div>`).join("") || `<p class="muted">Le premier jour trace la première barre.</p>`}</div>
+    </div>${nav()}</div>`;
+}
+
+function viewMenu() {
+  return `<div class="sheet" data-act="close"><div class="card" data-stop>
+    <div class="row" style="padding:.6rem .6rem 0"><p class="serif" style="font-size:1.4rem;margin:0">Menu</p><button class="iconbtn" data-act="close" aria-label="Fermer">✕</button></div>
+    <button class="item" data-act="actions">Actions</button>
+    <button class="item" data-act="settings">Réglages</button>
+    <button class="item" data-act="sound">Son ${state.settings.sound ? "allumé" : "coupé"}</button>
+    <button class="item" data-act="export">Exporter JSON</button>
+  </div></div>`;
+}
+function viewActions() {
+  const rec = todayRec();
+  const line = advice(rec.mood, rec.trigger);
+  const help = [
+    ["Tabac Info Service", "39 89", "tel:3989"],
+    ["Drogues Info Service", "0 800 23 13 13", "tel:0800231313"],
+    ["Écoute Cannabis", "0 980 980 940", "tel:0980980940"],
+  ].map(([n, p, h]) => `<a class="help" href="${h}"><span>${n}</span><span class="serif num">${p}</span></a>`).join("");
+  return `<div class="panel"><div class="card"><div class="top"><p class="serif" style="font-size:1.5rem;margin:0">Actions</p><button class="iconbtn" data-act="close" aria-label="Fermer">✕</button></div>
+    <div class="pad">${line ? `<p class="consigne">${esc(line)}</p>` : `<p class="muted">Le soir, tu ouvres ça avant d'allumer. C'est tout le levier.</p>`}
+    <p class="kicker" style="margin-top:1.4rem">Aide</p><p class="muted">Gratuit, anonyme, 7j/7.</p>${help}
+    <p class="kicker" style="margin-top:1.6rem">La pièce</p>
+    <p class="muted">Le cœur bat. Décrocher une case, c'est le briquet. Une journée ratée, c'est l'inspir et le troll.</p>
+    <button class="ghost" data-act="troll" style="margin-top:.8rem">Réécouter le troll</button>
+    </div></div></div>`;
+}
+function field(id, label, value, ref) {
+  return `<label class="lab"><span>${label}</span><input id="${id}" class="field" inputmode="decimal" data-set="${id}" value="${esc(value)}"><span class="ref">${ref}</span></label>`;
+}
+function viewSettings() {
+  const s = state.settings;
+  const bill = costs(s);
+  const month = round2(bill.total * 30);
+  const year = round2(bill.total * 365);
+  const customs = s.customTriggers.map((item) => `<button class="item" data-act="drop" data-label="${esc(item)}">Retirer · ${esc(item)}</button>`).join("");
+  return `<div class="panel"><div class="card"><div class="top"><p class="serif" style="font-size:1.5rem;margin:0">Réglages</p><button class="iconbtn" data-act="close" aria-label="Fermer">✕</button></div>
+    <div class="pad">
+      <div class="detail"><p class="kicker">Barème en cours</p><p class="serif num" style="font-size:2.4rem;margin:.2rem 0">${euro(bill.total)}</p><p class="muted">par jour · ${euro(month)} / mois · ${euro(year)} / an</p>
+      <p>Cannabis ${euro(bill.cannabis)} · Clopes ${euro(bill.cigs)} · Feuilles ${euro(bill.papers)}</p>
+      <p class="ref">Défaut : 22,30 € / jour, 8 € le gramme, 0,115 g / joint, 13 joints, paquet 13 €, feuilles 1,25 € / 32.</p></div>
+      ${field("pricePerGram", "Prix du gramme", s.pricePerGram, "défaut 8 €")}
+      ${field("gramsPerDay", "Grammes par jour", s.gramsPerDay, "défaut 1,5 g")}
+      ${field("gramsPerJoint", "Grammes par joint", s.gramsPerJoint, "défaut 0,115 g")}
+      ${field("jointsPerDay", "Joints par jour", s.jointsPerDay, "défaut 13")}
+      ${field("packPrice", "Prix du paquet", s.packPrice, "défaut 13 €")}
+      ${field("cigsPerPack", "Cigarettes par paquet", s.cigsPerPack, "défaut 20")}
+      ${field("cigsPerDay", "Cigarettes par jour", s.cigsPerDay, "défaut 15")}
+      ${field("bookletPrice", "Prix du carnet", s.bookletPrice, "défaut 1,25 €")}
+      ${field("sheetsPerBooklet", "Feuilles par carnet", s.sheetsPerBooklet, "défaut 32")}
+      <label class="lab"><span>Pourquoi</span><input id="why" class="field" maxlength="140" value="${esc(s.why)}"></label>
+      ${customs}
+      <button class="ghost" data-act="reset" style="margin-top:1.4rem">${ui.armed ? "Confirmer l'effacement" : "Tout effacer"}</button>
+    </div></div></div>`;
+}
+
+function view() {
+  if (!state.startedAt) return `<main class="shell">${viewOnboard()}</main>`;
+  let body = ui.tab === "cal" ? viewCal() : ui.tab === "curves" ? viewCurves() : viewToday();
+  if (ui.panel === "menu") body += viewMenu();
+  if (ui.panel === "actions") body += viewActions();
+  if (ui.panel === "settings") body += viewSettings();
+  return `<main>${body}</main>`;
+}
+
+function render() {
+  const el = document.activeElement;
+  const id = el && el.id;
+  const start = el && "selectionStart" in el ? el.selectionStart : null;
+  const end = el && "selectionEnd" in el ? el.selectionEnd : null;
+  app.innerHTML = view();
+  if (id) {
+    const next = document.getElementById(id);
+    if (next) {
+      next.focus();
+      if (start != null && next.setSelectionRange) { try { next.setSelectionRange(start, end); } catch { /* ignore */ } }
+    }
+  }
+  const lit = state.startedAt ? !isFull(todayRec().off) : true;
+  if (state.startedAt) audio.setLit(lit);
+}
+
+function patchToday(patch) {
+  const key = todayKey();
+  const prev = state.days[key] || blankDay();
+  if (prev.lockedAt) return;
+  state.days[key] = { ...prev, ...patch, off: patch.off ? { ...prev.off, ...patch.off } : prev.off, lockedAt: null };
+  save();
+}
+function updateSettings(patch) {
+  const next = { ...state.settings, ...patch };
+  for (const key of ["pricePerGram","gramsPerDay","gramsPerJoint","jointsPerDay","packPrice","cigsPerPack","cigsPerDay","bookletPrice","sheetsPerBooklet"]) {
+    if (typeof next[key] === "number") next[key] = Math.max(0, next[key]);
+  }
+  if (next.cigsPerPack < 1) next.cigsPerPack = 1;
+  if (next.sheetsPerBooklet < 1) next.sheetsPerBooklet = 1;
+  if (patch.gramsPerJoint !== undefined || patch.jointsPerDay !== undefined) {
+    if (patch.gramsPerDay === undefined) next.gramsPerDay = Math.round(next.jointsPerDay * next.gramsPerJoint * 1000) / 1000;
+  } else if (patch.gramsPerDay !== undefined) {
+    const joints = next.jointsPerDay > 0 ? next.jointsPerDay : 1;
+    next.gramsPerJoint = Math.round((next.gramsPerDay / joints) * 1000) / 1000;
+  }
+  state.settings = next;
+  save();
+}
+function num(value) {
+  const n = Number(String(value).replace(",", "."));
+  return Number.isFinite(n) ? n : 0;
+}
+
+app.addEventListener("click", (event) => {
+  const node = event.target.closest("[data-act]");
+  if (event.target.closest("[data-stop]") && node && node.dataset.act === "close" && !event.target.closest("button, a")) return;
+  if (!node) return;
+  const act = node.dataset.act;
+  if (act === "next") ui.step = Math.min(CARDS.length, ui.step + 1);
+  else if (act === "back") ui.step = Math.max(0, ui.step - 1);
+  else if (act === "start") {
+    audio.start(); audio.greet();
+    state.startedAt = new Date().toISOString();
+    save();
+  } else if (act === "tab") { ui.tab = node.dataset.tab; ui.panel = null; ui.picked = null; }
+  else if (act === "menu") ui.panel = "menu";
+  else if (act === "actions") { ui.panel = "actions"; audio.start(); }
+  else if (act === "settings") ui.panel = "settings";
+  else if (act === "close") { ui.panel = null; ui.armed = false; }
+  else if (act === "sound") {
+    state.settings.sound = !state.settings.sound;
+    audio.setMuted(!state.settings.sound);
+    save();
+  } else if (act === "export") {
+    const blob = new Blob([JSON.stringify({ startedAt: state.startedAt, settings: state.settings, days: state.days }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "jours-propres.json";
+    a.click();
+    return;
+  } else if (act === "troll") { audio.start(); audio.lock("fail"); return; }
+  else if (act === "toggle") {
+    const id = node.dataset.id;
+    const rec = todayRec();
+    if (rec.lockedAt) return;
+    const next = !rec.off[id];
+    patchToday({ off: { ...rec.off, [id]: next } });
+    if (state.settings.sound) audio.toggle(id, next);
+    if (!next) flash(LINES[id], true);
+    else render();
+    return;
+  } else if (act === "lock") {
+    const key = todayKey();
+    const prev = state.days[key] || blankDay();
+    if (prev.lockedAt) return;
+    const savedDay = { ...prev, lockedAt: new Date().toISOString() };
+    state.days[key] = savedDay;
+    save();
+    const kind = isFull(savedDay.off) ? "clean" : isNone(savedDay.off) ? "fail" : "mixed";
+    if (state.settings.sound) audio.lock(kind);
+    flash(LINES[kind], kind !== "clean");
+    return;
+  } else if (act === "adding") ui.adding = true;
+  else if (act === "month") {
+    const dir = Number(node.dataset.dir);
+    const d = new Date(ui.month.y, ui.month.m + dir, 1);
+    ui.month = { y: d.getFullYear(), m: d.getMonth() };
+    ui.picked = null;
+  } else if (act === "pick") ui.picked = ui.picked === node.dataset.key ? null : node.dataset.key;
+  else if (act === "drop") {
+    state.settings.customTriggers = state.settings.customTriggers.filter((item) => item !== node.dataset.label);
+    save();
+  } else if (act === "reset") {
+    if (!ui.armed) { ui.armed = true; render(); return; }
+    audio.stop();
+    state = fresh();
+    ui.step = 0; ui.panel = null; ui.tab = "today"; ui.armed = false;
+    localStorage.removeItem(KEY);
+  }
+  render();
+});
+app.addEventListener("submit", (event) => {
+  if (event.target.id !== "add-trigger") return;
+  event.preventDefault();
+  const label = (document.getElementById("draft")?.value || "").trim().slice(0, 40);
+  if (!label) return;
+  const list = state.settings.customTriggers;
+  if (!list.some((item) => item.toLowerCase() === label.toLowerCase())) {
+    state.settings.customTriggers = [...list, label];
+  }
+  patchToday({ trigger: label });
+  ui.adding = false;
+  render();
+});
+app.addEventListener("input", (event) => {
+  const node = event.target;
+  if (node.id === "why") { updateSettings({ why: node.value }); return; }
+  if (node.id === "mood") {
+    const rec = todayRec();
+    const prev = rec.mood;
+    const value = Number(node.value);
+    patchToday({ mood: value });
+    if (prev > 3 && value <= 3 && state.settings.sound) { audio.mood(); flash(LINES.mood, false); return; }
+    render();
+    return;
+  }
+  if (node.dataset.set) {
+    updateSettings({ [node.dataset.set]: num(node.value) });
+    const box = node.closest(".pad");
+    const bill = costs(state.settings);
+    const head = box?.querySelector(".serif.num");
+    if (head) head.textContent = euro(bill.total);
+  }
+});
+app.addEventListener("change", (event) => {
+  if (event.target.id === "trigger") { patchToday({ trigger: event.target.value }); render(); }
+  if (event.target.dataset.set) { updateSettings({ [event.target.dataset.set]: num(event.target.value) }); render(); }
+});
+
+if (state.startedAt) audio.start();
+render();
+setInterval(() => {
+  const node = document.querySelector("[data-clock]");
+  if (node && state.startedAt) node.textContent = elapsed(state.startedAt, Date.now());
+}, 1000);
+speechSynthesis?.addEventListener?.("voiceschanged", () => speechSynthesis.getVoices());
+</script>
 </body>
 </html>
