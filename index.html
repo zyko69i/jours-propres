@@ -71,7 +71,8 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .joints { margin: .2rem 0 1rem; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: .9rem 1rem; }
 .tag { display: flex; justify-content: space-between; gap: .6rem; border: 1px solid var(--line); border-radius: 999px; padding: .4rem .8rem; font-size: .85rem; margin-top: .35rem; }
 .stepper { display: flex; align-items: center; gap: .5rem; margin-top: .45rem; }
-.stepper button { width: 3rem; height: 3rem; border-radius: 99px; background: var(--fg); color: #07110c; font-size: 1.5rem; }
+.stepper button { min-width: 4.6rem; height: 3rem; padding: 0 .8rem; border-radius: 99px; background: var(--fg); color: #07110c; font-size: .85rem; }
+.tag button { background: none; color: var(--bad); font-size: .8rem; }
 .stepper button:disabled { opacity: .4; }
 .stepper input { flex: 1; text-align: center; font-family: Fraunces, Palatino, serif; font-size: 2rem; height: 3rem; }
 .ember { position: absolute; left: 50%; top: 46%; width: min(88vw, 28rem); height: 12rem; transform: translate(-50%, -50%); filter: blur(18px); pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, #b6ff6a 62%, transparent), color-mix(in srgb, #7a4dff 28%, transparent) 46%, transparent 72%); opacity: .9; }
@@ -248,6 +249,30 @@ function jointTag(entry) {
 function clockHm(t) {
   const d = new Date(t);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function clockNow(ms = Date.now()) {
+  const d = new Date(ms);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function realSpent(now = Date.now()) {
+  const price = jointPrice(costs(state.settings));
+  const unit = price.cannabis + price.cigs + price.papers;
+  let n = 0;
+  for (const rec of Object.values(state.days)) {
+    for (const entry of rec.jointAt || []) if (jointTime(entry) <= now) n += 1;
+  }
+  return round2(n * unit);
+}
+function dropJoint(t) {
+  const key = todayKey();
+  const prev = state.days[key] || blankDay();
+  let gone = false;
+  const log = (prev.jointAt || []).filter((entry) => {
+    if (!gone && jointTime(entry) === t) { gone = true; return false; }
+    return true;
+  });
+  state.days[key] = { ...prev, jointAt: log };
+  save();
 }
 function isFull(off) { return off.cannabis && off.cigs && off.papers; }
 function isNone(off) { return !off.cannabis && !off.cigs && !off.papers; }
@@ -677,14 +702,14 @@ function viewToday() {
     <div class="pad" style="flex:1;padding-bottom:8rem">
       <label class="kicker" for="why">Pourquoi</label>
       <input id="why" class="why" maxlength="140" placeholder="Une ligne. La tienne." value="${esc(state.settings.why)}">
-      <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${elapsed(state.startedAt, Date.now())}</p><p class="kicker">Chrono</p></div></div>
-      <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.35rem;color:var(--fg)">Capital tenu</p><p class="serif bad num" style="font-size:1.8rem;margin:.8rem 0 0">− ${euro(all.spent)}</p><p class="kicker">Déficit</p><details class="info"><summary>Infos</summary><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></details></div>
+      <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${clockNow()}</p><p class="kicker">Heure actuelle</p><p class="muted" data-elapsed style="font-size:.75rem">depuis le clic ${elapsed(state.startedAt, Date.now())}</p></div></div>
+      <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.35rem;color:var(--fg)">Capital tenu</p><p class="serif bad num" data-deficit style="font-size:1.8rem;margin:.8rem 0 0">− ${euro(realSpent())}</p><p class="kicker">Déficit réel</p><p class="muted">À cette seconde, les joints notés. Pas la journée entière.</p><details class="info"><summary>Infos</summary><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></details></div>
       <div class="joints">
-        <p class="kicker">Joints roulés</p>
+        <p class="kicker">Noter un joint · <span data-clock>${clockNow()}</span></p>
         <div class="stepper">
-          <button type="button" data-act="joints" data-dir="-1" ${((state.days[todayKey()] || {}).jointAt || []).length ? "" : "disabled"} aria-label="Retirer un joint">−</button>
+          <button type="button" data-act="joints" data-dir="-1" ${((state.days[todayKey()] || {}).jointAt || []).length ? "" : "disabled"} aria-label="Casser le dernier joint">Casser</button>
           <input id="joints" inputmode="numeric" value="${((state.days[todayKey()] || {}).jointAt || []).length}" aria-label="Nombre de joints roulés">
-          <button type="button" data-act="joints" data-dir="1" aria-label="Ajouter un joint">+</button>
+          <button type="button" data-act="joints" data-dir="1" aria-label="Noter un joint à cette heure">Noter</button>
         </div>
         <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).cigs)} <span style="color:#f0b429">clopes</span> · ${euro((((state.days[todayKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
         <p class="muted">Un joint, c'est les trois : ${Number(state.settings.gramsPerJoint).toLocaleString("fr-FR")} g de shit, ${Number(state.settings.cigsPerDay / Math.max(1, state.settings.jointsPerDay)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} clope, 1 feuille.</p>
@@ -701,9 +726,9 @@ function viewToday() {
           ${state.settings.customTriggers.length ? `<optgroup label="Les tiens">${opts(state.settings.customTriggers)}</optgroup>` : ""}
         </select>
         ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
-        <p class="muted">Chaque + est enregistré tout de suite, avec l'heure.</p>
+        <p class="muted">Noter pose l'heure du chrono. Casser retire ce joint.</p>
         <p class="muted">${esc(jointMoments().line)}</p>
-        ${((rec.jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
+        ${((rec.jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span><button type="button" data-act="casser" data-t="${tag.t}">Casser</button></p>`).join(""))}
       </div>
       ${toggles}
       <div class="verdict">${locked
@@ -1045,6 +1070,7 @@ app.addEventListener("click", (event) => {
     a.click();
     return;
   } else if (act === "troll") { audio.start(); audio.lock("fail"); return; }
+  else if (act === "casser") { dropJoint(Number(node.dataset.t)); render(); return; }
   else if (act === "joints") {
     const n = (todayRec().jointAt || []).length;
     setJoints(n + Number(node.dataset.dir || 0));
@@ -1131,8 +1157,14 @@ app.addEventListener("change", (event) => {
 if (state.startedAt) audio.start();
 render();
 setInterval(() => {
-  const node = document.querySelector("[data-clock]");
-  if (node && state.startedAt) node.textContent = elapsed(state.startedAt, Date.now());
+  const stamp = clockNow();
+  document.querySelectorAll("[data-clock]").forEach((node) => { node.textContent = stamp; });
+  const elapsedNode = document.querySelector("[data-elapsed]");
+  if (elapsedNode && state.startedAt) elapsedNode.textContent = "depuis le clic " + elapsed(state.startedAt, Date.now());
+  const deficit = document.querySelector("[data-deficit]");
+  if (deficit && state.startedAt) deficit.textContent = "− " + euro(realSpent());
+}, 1000);
+setInterval(() => {
   const host = document.getElementById("live-charts");
   if (host && ui.tab === "curves" && state.startedAt && !ui.panel) host.innerHTML = liveCharts();
 }, 15000);
