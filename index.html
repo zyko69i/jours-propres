@@ -448,6 +448,7 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => "&" + map[c] + ";");
 }
 function todayRec() { const k = todayKey(); return state.days[k] || blankDay(); }
+function targetRec() { const k = targetKey(); return state.days[k] || blankDay(); }
 
 const audio = (() => {
   let ctx, master, roomGain, roomSrc, noiseBuf, beatOn = false, wantLit = true, beatTimer = 0, crackleTimer = 0;
@@ -691,14 +692,16 @@ function viewOnboard() {
 
 function viewToday() {
   const rec = todayRec();
+  const target = targetRec();
   const locked = Boolean(rec.lockedAt);
+  const targetLocked = Boolean(target.lockedAt);
   const bill = costs(state.settings);
   const money = split(rec.off, bill);
   const all = totals();
   const month = Math.round(bill.total * 30);
-  const line = advice(rec.mood, rec.trigger);
+  const line = advice(target.mood, target.trigger);
   const lit = !isFull(rec.off);
-  const opts = (list) => list.map((item) => `<option ${rec.trigger === item ? "selected" : ""}>${esc(item)}</option>`).join("");
+  const opts = (list) => list.map((item) => `<option ${target.trigger === item ? "selected" : ""}>${esc(item)}</option>`).join("");
   const toggles = SUBSTANCES.map(([id, label, note]) => {
     const on = rec.off[id];
     return `<button class="toggle ${on ? "on" : ""}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${id}" ${locked ? "disabled" : ""}>
@@ -740,20 +743,21 @@ function viewToday() {
         ${ui.when ? `<button class="muted" data-act="nowheel" style="display:block;margin:.4rem auto 0;color:var(--good)">Revenir à maintenant</button>` : ""}
         <p class="serif" style="font-size:1.15rem;margin:.4rem 0 0">${euro((((state.days[targetKey()] || {}).jointAt || []).length) * jointPrice(bill).cannabis)} <span class="good">shit</span> · ${euro((((state.days[targetKey()] || {}).jointAt || []).length) * jointPrice(bill).cigs)} <span style="color:#f0b429">clopes</span> · ${euro((((state.days[targetKey()] || {}).jointAt || []).length) * jointPrice(bill).papers)} <span style="color:#c9a6ff">feuilles</span></p>
         <p class="muted">Un joint, c'est les trois : ${Number(state.settings.gramsPerJoint).toLocaleString("fr-FR")} g de shit, ${Number(state.settings.cigsPerDay / Math.max(1, state.settings.jointsPerDay)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} clope, 1 feuille.</p>
-        <p class="kicker" style="margin-top:1rem">Étiquette du prochain</p>
-        <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
-        <input id="mood" type="range" min="1" max="5" step="1" value="${rec.mood}">
+        <p class="kicker" style="margin-top:1rem">Étiquette du prochain · ${esc(dayWord(wheelNow().day))}</p>
+        <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${target.mood}</span></div>
+        <input id="mood" type="range" min="1" max="5" step="1" value="${target.mood}" ${targetLocked ? "disabled" : ""}>
         <div class="row muted" style="font-size:.75rem"><span>Bas</span><span>Haut</span></div>
         ${line ? `<p class="consigne ${rec.mood >= 4 ? "calm" : ""}">${esc(line)}</p>` : ""}
         <label class="kicker" for="trigger" style="display:block;margin-top:.7rem">Déclencheur</label>
-        <select id="trigger" style="margin-top:.4rem">
+        <select id="trigger" style="margin-top:.4rem" ${targetLocked ? "disabled" : ""}>
           <option value="" ${rec.trigger ? "" : "selected"}>Pas encore nommé</option>
           <optgroup label="Situations">${opts(SITUATIONS)}</optgroup>
           <optgroup label="États">${opts(STATES)}</optgroup>
           ${state.settings.customTriggers.length ? `<optgroup label="Les tiens">${opts(state.settings.customTriggers)}</optgroup>` : ""}
         </select>
         ${ui.adding ? `<form id="add-trigger" style="display:flex;gap:.5rem;margin-top:.5rem"><input id="draft" class="field" maxlength="40" placeholder="Le tien" style="flex:1"><button class="cta ink" style="width:auto;padding:0 1rem" type="submit">Ajouter</button></form>` : `<button class="muted" data-act="adding" style="margin-top:.4rem">Ajouter un déclencheur</button>`}
-        <button type="button" class="cta good" data-act="save" ${ui.batch ? "" : "disabled"} style="margin-top:1rem">Enregistrer${ui.batch > 1 ? " " + ui.batch + " joints" : ""}</button>
+        <button type="button" class="cta good" data-act="save" ${ui.batch && !targetLocked ? "" : "disabled"} style="margin-top:1rem">Enregistrer${ui.batch > 1 ? " " + ui.batch + " joints" : ""}</button>
+        ${targetLocked ? '<p class="muted" style="text-align:center">Journée verrouillée : historique et joints figés.</p>' : ""}
         <p class="muted" style="text-align:center">Un par un, dans le déficit et les courbes. ${((state.days[targetKey()] || {}).jointAt || []).length} déjà dans le calcul.</p>
         <p class="muted">${esc(jointMoments().line)}</p>
         ${(((state.days[targetKey()] || {}).jointAt || []).map(jointTag).reverse().slice(0, 8).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
@@ -1030,19 +1034,33 @@ function wheelNow() {
   return { day: 0, hour: n.getHours(), minute: n.getMinutes() };
 }
 function dayWord(n) { return n === 0 ? "Aujourd'hui" : n === 1 ? "Hier" : "Il y a " + n + " j"; }
+function maxSelectableBackDays() {
+  if (!state.startedAt) return 14;
+  const start = new Date(state.startedAt);
+  const today = new Date();
+  start.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.min(14, Math.floor((today.getTime() - start.getTime()) / 86400000)));
+}
 function targetDate() {
   const w = wheelNow();
   const d = new Date();
-  d.setDate(d.getDate() - w.day);
+  d.setDate(d.getDate() - Math.min(14, Math.max(0, w.day)));
   d.setHours(w.hour, w.minute, 0, 0);
-  if (d.getTime() > Date.now()) d.setTime(Date.now());
+  const now = Date.now();
+  if (d.getTime() > now) d.setTime(now);
+  if (state.startedAt) {
+    const start = new Date(state.startedAt).getTime();
+    if (Number.isFinite(start) && d.getTime() < start) d.setTime(start);
+  }
   return d;
 }
 function targetKey() { return todayKey(targetDate()); }
 function setJoints(count) {
   const key = targetKey();
   const prev = state.days[key] || blankDay();
-  const form = todayRec();
+  if (prev.lockedAt) return false;
+  const form = prev;
   const log = Array.isArray(prev.jointAt) ? prev.jointAt.slice() : [];
   const n = Math.max(0, Math.min(200, Math.floor(Number.isFinite(count) ? count : 0)));
   const at = targetDate().getTime();
@@ -1055,6 +1073,15 @@ function setJoints(count) {
   } else log.length = n;
   state.days[key] = { ...prev, jointAt: log };
   save();
+  return true;
+}
+function patchTargetDay(patch) {
+  const key = targetKey();
+  const prev = state.days[key] || blankDay();
+  if (prev.lockedAt) return false;
+  state.days[key] = { ...prev, ...patch };
+  save();
+  return true;
 }
 function patchToday(patch) {
   const key = todayKey();
@@ -1129,7 +1156,7 @@ app.addEventListener("click", (event) => {
     }
     if (part === "hour") ui.when.hour = (ui.when.hour + dir + 24) % 24;
     if (part === "minute") ui.when.minute = (ui.when.minute + dir * 5 + 60) % 60;
-    if (part === "day") ui.when.day = Math.max(0, Math.min(14, ui.when.day + dir));
+    if (part === "day") ui.when.day = Math.max(0, Math.min(maxSelectableBackDays(), ui.when.day + dir));
     render();
     return;
   } else if (act === "batch") {
@@ -1200,10 +1227,10 @@ app.addEventListener("input", (event) => {
   const node = event.target;
   if (node.id === "why") { updateSettings({ why: node.value }); return; }
   if (node.id === "mood") {
-    const rec = todayRec();
+    const rec = targetRec();
     const prev = rec.mood;
     const value = Number(node.value);
-    patchToday({ mood: value });
+    if (!patchTargetDay({ mood: value })) return;
     if (prev > 3 && value <= 3 && state.settings.sound) audio.mood();
     render();
     return;
@@ -1217,7 +1244,7 @@ app.addEventListener("input", (event) => {
   }
 });
 app.addEventListener("change", (event) => {
-  if (event.target.id === "trigger") { patchToday({ trigger: event.target.value }); render(); }
+  if (event.target.id === "trigger") { patchTargetDay({ trigger: event.target.value }); render(); }
   if (event.target.dataset.set) { updateSettings({ [event.target.dataset.set]: num(event.target.value) }); render(); }
 });
 
