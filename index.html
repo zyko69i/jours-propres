@@ -57,7 +57,17 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .why::placeholder { color: var(--muted); }
 .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
 .capital { position: relative; text-align: center; padding: 1.4rem 0 1rem; }
-.capital .figure { font-family: Fraunces, Palatino, serif; font-size: clamp(3.2rem, 16vw, 4.6rem); letter-spacing: -.04em; line-height: .92; font-weight: 560; }
+.capital .figure { font-family: Fraunces, Palatino, serif; font-size: clamp(4.4rem, 24vw, 6.6rem); letter-spacing: -.04em; line-height: .9; font-weight: 560; color: #eaffc4; text-shadow: 0 0 28px color-mix(in srgb, #b6ff6a 70%, transparent); }
+.info { margin-top: .8rem; text-align: left; }
+.info summary { cursor: pointer; color: var(--muted); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; }
+.info summary::-webkit-details-marker { display: none; }
+.info p { margin: .4rem 0 0; }
+.ico { width: 1.25rem; height: 1.25rem; display: block; }
+.ico-wrap { width: 2.2rem; height: 2.2rem; border-radius: 99px; display: grid; place-items: center; flex: none; background: #163024; }
+.toggle.on .ico-wrap { color: var(--good); }
+.toggle:not(.on) .ico-wrap { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; font-size: .9rem; margin: .35rem 0 .7rem; }
+.legend span { display: inline-flex; align-items: center; gap: .35rem; }
 .ember { position: absolute; left: 50%; top: 46%; width: min(88vw, 28rem); height: 12rem; transform: translate(-50%, -50%); filter: blur(18px); pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, #b6ff6a 62%, transparent), color-mix(in srgb, #7a4dff 28%, transparent) 46%, transparent 72%); opacity: .9; }
 .quiet-room .ember { background: radial-gradient(circle, color-mix(in srgb, #3ecf8e 36%, transparent), transparent 70%); opacity: .45; }
 .sting .ember { animation: flare .7s ease-out 2; }
@@ -571,6 +581,7 @@ function viewToday() {
   const toggles = SUBSTANCES.map(([id, label, note]) => {
     const on = rec.off[id];
     return `<button class="toggle ${on ? "on" : ""}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${id}" ${locked ? "disabled" : ""}>
+      <span class="ico-wrap">${icon(id)}</span>
       <span style="flex:1"><span style="display:block">${label}</span><span class="muted" style="font-size:.9rem">${on ? "lâché aujourd'hui" : "pas lâché"} · ${note}</span></span>
       <span class="serif ${on ? "good" : "bad"}">${on ? "+" : "−"}${euro(bill[id])}</span>
       <span class="switch"><span class="knob"></span></span></button>`;
@@ -581,7 +592,7 @@ function viewToday() {
       <label class="kicker" for="why">Pourquoi</label>
       <input id="why" class="why" maxlength="140" placeholder="Une ligne. La tienne." value="${esc(state.settings.why)}">
       <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${elapsed(state.startedAt, Date.now())}</p><p class="kicker">Chrono</p></div></div>
-      <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.6rem">Capital tenu</p><p class="serif bad num" style="font-size:1.5rem;margin:.6rem 0 0">− ${euro(all.spent)}</p><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></div>
+      <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.35rem;color:var(--fg)">Capital tenu</p><p class="serif bad num" style="font-size:1.8rem;margin:.8rem 0 0">− ${euro(all.spent)}</p><p class="kicker">Déficit</p><details class="info"><summary>Infos</summary><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></details></div>
       ${toggles}
       <div style="margin-top:1rem;${locked ? "opacity:.6;pointer-events:none" : ""}">
         <div class="row"><label class="kicker" for="mood">Humeur</label><span class="serif num" style="font-size:1.6rem">${rec.mood}</span></div>
@@ -645,35 +656,94 @@ function viewCal() {
     </div>${nav()}</div>`;
 }
 
-function viewCurves() {
-  const points = series();
-  const last = points[points.length - 1];
-  const ecart = round2((last?.saved || 0) + (last?.spentLine || 0));
-  const w = 320, h = 200;
-  const vals = points.flatMap((p) => [p.saved, p.spentLine]);
-  const min = Math.min(0, ...vals), max = Math.max(0, ...vals);
-  const span = max - min || 1;
-  const line = (key) => points.map((p, i) => {
+function icon(id) {
+  if (id === "cannabis") return `<svg class="ico" viewBox="0 0 24 24" aria-hidden><g fill="currentColor"><ellipse cx="12" cy="7.5" rx="2" ry="5.6"/><ellipse cx="12" cy="8.4" rx="1.7" ry="4.8" transform="rotate(-32 12 11)"/><ellipse cx="12" cy="8.4" rx="1.7" ry="4.8" transform="rotate(32 12 11)"/><ellipse cx="12" cy="9.2" rx="1.4" ry="3.8" transform="rotate(-60 12 12)"/><ellipse cx="12" cy="9.2" rx="1.4" ry="3.8" transform="rotate(60 12 12)"/><rect x="11.25" y="12" width="1.5" height="8" rx=".7"/></g></svg>`;
+  if (id === "cigs") return `<svg class="ico" viewBox="0 0 24 24" aria-hidden><rect x="2.5" y="9" width="14" height="6" rx="1.2" fill="currentColor"/><rect x="16.5" y="9" width="5" height="6" rx="1" fill="#e07a3d"/><circle cx="20.2" cy="8.2" r="1.1" fill="#f2d2b0"/></svg>`;
+  return `<svg class="ico" viewBox="0 0 24 24" aria-hidden><rect x="6" y="2.5" width="12" height="19" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5v17" stroke="currentColor" stroke-width="1.2"/></svg>`;
+}
+function dayBounds(key) {
+  const start = parseKey(key); start.setHours(0, 0, 0, 0);
+  const end = new Date(start); end.setDate(end.getDate() + 1);
+  return { start: start.getTime(), end: end.getTime() };
+}
+function minuteLabel(startMs, t) {
+  const d = new Date(t);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (t - startMs < 86400000 && new Date(startMs).getDate() === d.getDate()) return hm;
+  return `${d.getDate()}/${d.getMonth() + 1} ${hm}`;
+}
+function accruedAt(atMs) {
+  const startMs = new Date(state.startedAt).getTime();
+  const endMs = Math.max(startMs, atMs);
+  const today = todayKey(new Date(endMs));
+  const c = costs(state.settings);
+  let saved = 0, spent = 0;
+  const net = { cannabis: 0, cigs: 0, papers: 0 };
+  for (const key of eachKey(todayKey(new Date(startMs)), todayKey(new Date(endMs)))) {
+    const bounds = dayBounds(key);
+    const a = Math.max(startMs, bounds.start);
+    const b = Math.min(endMs, bounds.end);
+    if (b <= a) continue;
+    const frac = (b - a) / 86400000;
+    const off = offFor(key, today, state.days[key]);
+    for (const id of ["cannabis", "cigs", "papers"]) {
+      const amount = c[id] * frac;
+      if (off[id]) { saved += amount; net[id] += amount; }
+      else { spent += amount; net[id] -= amount; }
+    }
+  }
+  return { saved, spent, cannabis: net.cannabis, cigs: net.cigs, papers: net.papers };
+}
+function livePack(now = new Date()) {
+  if (!state.startedAt) return { points: [{ label: "0", saved: 0, spentLine: 0, cannabis: 0, cigs: 0, papers: 0 }], step: 1 };
+  const startMs = new Date(state.startedAt).getTime();
+  const endMs = now.getTime();
+  const total = Math.max(1, Math.round((endMs - startMs) / 60000));
+  const step = Math.max(1, Math.ceil(total / 180));
+  const points = [];
+  const push = (t) => {
+    const acc = accruedAt(t);
+    points.push({ label: minuteLabel(startMs, t), saved: round2(acc.saved), spentLine: round2(-acc.spent), cannabis: round2(acc.cannabis), cigs: round2(acc.cigs), papers: round2(acc.papers) });
+  };
+  for (let m = 0; m <= total; m += step) push(Math.min(endMs, startMs + m * 60000));
+  const tail = points[points.length - 1]?.label;
+  if (tail !== minuteLabel(startMs, endMs)) push(endMs);
+  return { points, step };
+}
+function chartSvg(points, specs, aria) {
+  const vals = [0];
+  for (const p of points) for (const s of specs) vals.push(p[s.key]);
+  const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+  const w = 320, h = 210;
+  const dOf = (key) => points.map((p, i) => {
     const x = (i / Math.max(1, points.length - 1)) * (w - 8) + 4;
-    const y = h - ((p[key] - min) / span) * (h - 16) - 8;
+    const y = h - ((p[key] - min) / span) * (h - 20) - 10;
     return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(" ");
-  const zero = h - ((0 - min) / span) * (h - 16) - 8;
-  const bars = points.filter((p) => p.key !== "start");
-  const maxBar = Math.max(1, ...bars.map((p) => p.bar));
+  const zero = h - ((0 - min) / span) * (h - 20) - 10;
+  const paths = specs.map((s) => `<path d="${dOf(s.key)}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round"/>`).join("");
+  return `<svg class="curve" viewBox="0 0 ${w} ${h}" role="img" aria-label="${aria}"><line x1="4" x2="${w - 4}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="#1e3a2a"/>${paths}</svg>`;
+}
+function liveCharts() {
+  const { points, step } = livePack(new Date());
+  const last = points[points.length - 1];
+  const ecart = round2((last?.saved || 0) + (last?.spentLine || 0));
+  const mid = points[Math.floor(points.length / 2)]?.label || "";
+  const axis = `<p class="muted" style="display:flex;justify-content:space-between;font-size:.75rem;margin:.2rem 0 .8rem"><span>${esc(points[0].label)}</span><span>${esc(mid)}</span><span>${esc(last.label)}</span></p>`;
+  return `<p class="kicker">Écart en direct</p><p class="serif num" style="font-size:3rem;margin:.2rem 0">${euro(ecart)}</p>
+    <p class="muted">Minute par minute, depuis le clic. Le capital du jour, lui, ne bouge pas.</p>
+    <p class="legend"><span class="good">Gain</span><span class="bad">Déficit</span></p>
+    ${chartSvg(points, [{ key: "saved", color: "#8fef78" }, { key: "spentLine", color: "#e06b58" }], "Gain et déficit")}
+    ${axis}
+    <p class="kicker">Courbe réelle</p>
+    <p class="legend"><span class="good">${icon("cannabis")} Shit</span><span style="color:#f0b429">${icon("cigs")} Clopes</span><span style="color:#c9a6ff">${icon("papers")} Feuilles</span></p>
+    ${chartSvg(points, [{ key: "cannabis", color: "#8fef78" }, { key: "cigs", color: "#f0b429" }, { key: "papers", color: "#c9a6ff" }], "Shit, clopes et feuilles")}
+    ${axis}
+    <p class="muted">${step > 1 ? `Une marque toutes les ${step} minutes, pour que ça tienne. Le dernier point, c'est maintenant.` : "Une marque par minute. Le dernier point, c'est maintenant."} Au-dessus de zéro, c'est tenu. En dessous, c'est parti.</p>`;
+}
+function viewCurves() {
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
-    <div class="pad" style="padding-bottom:8rem">
-      <p class="kicker">Écart</p><p class="serif num" style="font-size:3rem;margin:.2rem 0">${euro(ecart)}</p>
-      <p class="muted">Tenu moins parti. Les deux courbes partent du clic.</p>
-      <p style="display:flex;gap:1rem"><span class="good">Verte · tenu</span><span class="bad">Rouge · parti</span></p>
-      <svg class="curve" viewBox="0 0 ${w} ${h}" role="img" aria-label="Courbes du capital">
-        <line x1="0" x2="${w}" y1="${zero}" y2="${zero}" stroke="#2c2824"/>
-        <path d="${line("saved")}" fill="none" stroke="#9cba7a" stroke-width="2.5"/>
-        <path d="${line("spentLine")}" fill="none" stroke="#e15a4a" stroke-width="2.5"/>
-        <text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#f4f0ea" font-family="Fraunces, serif" font-size="18">${esc(euro(ecart))}</text>
-      </svg>
-      <div class="bars">${bars.map((p) => `<div class="bar ${p.clean ? "g" : "r"}" style="height:${Math.max(6, (p.bar / maxBar) * 100)}%" title="${esc(p.label)} ${euro(p.bar)}"></div>`).join("") || `<p class="muted">Le premier jour trace la première barre.</p>`}</div>
-    </div>${nav()}</div>`;
+    <div class="pad" style="padding-bottom:8rem"><div id="live-charts">${liveCharts()}</div></div>${nav()}</div>`;
 }
 
 function viewMenu() {
@@ -894,7 +964,9 @@ render();
 setInterval(() => {
   const node = document.querySelector("[data-clock]");
   if (node && state.startedAt) node.textContent = elapsed(state.startedAt, Date.now());
-}, 1000);
+  const host = document.getElementById("live-charts");
+  if (host && ui.tab === "curves" && state.startedAt && !ui.panel) host.innerHTML = liveCharts();
+}, 15000);
 speechSynthesis?.addEventListener?.("voiceschanged", () => speechSynthesis.getVoices());
 </script>
 </body>
