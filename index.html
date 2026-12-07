@@ -885,8 +885,12 @@ function jointPrice(c) {
 function jointsBetween(rec, from, to) {
   const log = rec && rec.jointAt;
   if (!log || !log.length) return 0;
+  const startMs = new Date(state.startedAt).getTime();
   let n = 0;
-  for (const stamp of log) if (jointTime(stamp) > from && jointTime(stamp) <= to) n += 1;
+  for (const stamp of log) {
+    const t = jointTime(stamp);
+    if ((t > from || (from === startMs && t === startMs)) && t <= to) n += 1;
+  }
   return n;
 }
 function accruedAt(atMs) {
