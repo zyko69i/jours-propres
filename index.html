@@ -284,6 +284,29 @@ function save() {
     return false;
   }
 }
+
+// Ferme automatiquement toutes les journées terminées.
+// Appelée à minuit lorsque l'application est ouverte, puis au retour au premier plan
+// pour rattraper les nuits pendant lesquelles iOS a suspendu l'application.
+function finalizeElapsedDays(now = new Date()) {
+  if (!state.startedAt) return false;
+  const start = new Date(state.startedAt);
+  if (!Number.isFinite(start.getTime())) return false;
+  const first = todayKey(start);
+  const today = todayKey(now);
+  if (today <= first) return false;
+
+  let changed = false;
+  const yesterday = shiftKey(today, -1);
+  for (const key of eachKey(first, yesterday)) {
+    const previous = state.days[key] || blankDay();
+    if (previous.lockedAt) continue;
+    const midnight = parseKey(shiftKey(key, 1));
+    state.days[key] = { ...previous, lockedAt: midnight.toISOString() };
+    changed = true;
+  }
+  return changed ? save() : false;
+}
 function downloadText(content, filename, type = "application/json") {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
@@ -378,6 +401,10 @@ function split(off, c) {
   return { saved: round2(saved), spent: round2(spent) };
 }
 function offFor(key, today, rec) {
+  // Les cases du bas ne servent que de secours lorsqu'aucun joint n'a été noté.
+  if (Array.isArray(rec?.jointAt) && rec.jointAt.length > 0) {
+    return { cannabis: false, cigs: false, papers: false };
+  }
   if (key < today && !rec?.lockedAt) return { cannabis: false, cigs: false, papers: false };
   return rec?.off || { cannabis: false, cigs: false, papers: false };
 }
@@ -386,6 +413,7 @@ function statusFor(key, today, start, rec) {
   if (key > today) return "future";
   if (key === today && !rec?.lockedAt) return "open";
   if (!rec?.lockedAt) return "missed";
+  if (Array.isArray(rec?.jointAt) && rec.jointAt.length > 0) return "fail";
   if (isCleanDay(rec)) return "clean";
   if (isNone(rec.off)) return "fail";
   return "mixed";
@@ -396,6 +424,7 @@ function streak(now = new Date()) {
   const today = todayKey(now);
   let cursor = today;
   const rec = state.days[today];
+  if (Array.isArray(rec?.jointAt) && rec.jointAt.length > 0) return 0;
   if (!rec?.lockedAt || !isCleanDay(rec)) {
     if (today <= start) return 0;
     cursor = shiftKey(today, -1);
@@ -771,20 +800,23 @@ function viewToday() {
   const locked = Boolean(rec.lockedAt);
   const targetLocked = Boolean(target.lockedAt);
   const bill = costs(state.settings);
-  const money = split(rec.off, bill);
+  const money = split(offFor(todayKey(), todayKey(), rec), bill);
+  const hasJointsToday = Array.isArray(rec.jointAt) && rec.jointAt.length > 0;
   const all = totals();
   const month = Math.round(bill.total * 30);
   const line = advice(target.mood, target.trigger);
   const lit = !isCleanDay(rec);
   const opts = (list) => list.map((item) => `<option ${target.trigger === item ? "selected" : ""}>${esc(item)}</option>`).join("");
-  const toggles = SUBSTANCES.map(([id, label, note]) => {
-    const on = rec.off[id];
-    return `<button class="toggle ${on ? "on" : ""}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${id}" ${locked ? "disabled" : ""}>
-      <span class="ico-wrap">${icon(id)}</span>
-      <span style="flex:1"><span style="display:block">${label}</span><span class="muted" style="font-size:.9rem">${on ? "lâché aujourd'hui" : "pas lâché"} · ${note}</span></span>
-      <span class="serif ${on ? "good" : "bad"}">${on ? "+" : "−"}${euro(bill[id])}</span>
-      <span class="switch"><span class="knob"></span></span></button>`;
-  }).join("");
+  const toggles = hasJointsToday
+    ? `<div class="detail"><p class="kicker">Cases de secours</p><p class="muted">Ignorées : ${rec.jointAt.length} joint${rec.jointAt.length > 1 ? "s" : ""} enregistré${rec.jointAt.length > 1 ? "s" : ""}. Les joints notés font foi.</p></div>`
+    : SUBSTANCES.map(([id, label, note]) => {
+      const on = rec.off[id];
+      return `<button class="toggle ${on ? "on" : ""}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${id}" ${locked ? "disabled" : ""}>
+        <span class="ico-wrap">${icon(id)}</span>
+        <span style="flex:1"><span style="display:block">${label}</span><span class="muted" style="font-size:.9rem">${on ? "lâché aujourd'hui" : "pas lâché"} · ${note}</span></span>
+        <span class="serif ${on ? "good" : "bad"}">${on ? "+" : "−"}${euro(bill[id])}</span>
+        <span class="switch"><span class="knob"></span></span></button>`;
+    }).join("");
   return `${atmosphere(lit)}<div class="shell wrap ${lit ? "" : "quiet-room"} ${ui.sting ? "sting" : ""}">
     <header class="top">${heart(true, false)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
     <div class="pad" style="flex:1;padding-bottom:8rem">
@@ -1389,9 +1421,24 @@ app.addEventListener("change", (event) => {
   if (event.target.dataset.set) { updateSettings({ [event.target.dataset.set]: num(event.target.value) }); render(); }
 });
 
+let observedDay = todayKey();
+function syncDayBoundary(force = false) {
+  const current = todayKey();
+  if (!force && current === observedDay) return;
+  observedDay = current;
+  if (finalizeElapsedDays()) render();
+}
+
+syncDayBoundary(true);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncDayBoundary(true);
+});
+window.addEventListener("focus", () => syncDayBoundary(true));
+
 if (state.startedAt) audio.start();
 render();
 setInterval(() => {
+  syncDayBoundary();
   const stamp = clockNow();
   document.querySelectorAll("[data-clock]").forEach((node) => { node.textContent = stamp; });
   const elapsedNode = document.querySelector("[data-elapsed]");
