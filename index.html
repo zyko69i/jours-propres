@@ -85,6 +85,15 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .quiet-room .ember { background: radial-gradient(circle, color-mix(in srgb, #3ecf8e 36%, transparent), transparent 70%); opacity: .45; }
 .sting .ember { animation: flare .7s ease-out 2; }
 .toggle { width: 100%; min-height: 4rem; display: flex; align-items: center; gap: .75rem; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: .75rem 1rem; margin-bottom: .5rem; }
+.quick-actions { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; margin:.6rem 0 1rem; }
+.quick-add,.quick-cig { min-height:3.2rem; border:1px solid var(--line); border-radius:1rem; padding:.55rem .7rem; background:var(--surface); text-align:center; font-size:.9rem; }
+.quick-add { border-color:color-mix(in srgb,var(--good) 55%,var(--line)); color:var(--good); }
+.quick-cig { color:#f0b429; }
+.quick-cig span { display:block; font-size:.7rem; color:var(--muted); margin-top:.15rem; }
+.fallback { margin:1.2rem 0; border-top:1px solid var(--line); padding-top:.7rem; opacity:.72; }
+.fallback summary { cursor:pointer; color:var(--muted); font-size:.72rem; letter-spacing:.08em; }
+.fallback[open] { opacity:1; }
+.fallback p { font-size:.8rem; }
 .toggle.on { border-color: var(--good); color: var(--fg); }
 .toggle:disabled { opacity: .7; }
 .switch { width: 3.4rem; height: 2rem; border-radius: 99px; background: var(--line); position: relative; flex: none; }
@@ -237,7 +246,7 @@ const LINES = {
   start: "Ça bat. Même si tu fumes encore.",
 };
 
-const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false, when: null, batch: 1 };
+const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false, when: null, batch: 1, jointFormOpen: false };
 let storageIssue = "";
 let recoveryRaw = null;
 let state = load();
@@ -326,7 +335,10 @@ function importedState(parsed) {
   for (const [key, rec] of Object.entries(saved.days)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || todayKey(parseKey(key)) !== key || !rec || typeof rec !== "object" || Array.isArray(rec)) throw new Error("Une journée de l'historique contient une date invalide.");
     if (rec.jointAt !== undefined && (!Array.isArray(rec.jointAt) || !rec.jointAt.every((entry) => { const stamp = typeof entry === "number" ? entry : entry && typeof entry === "object" && !Array.isArray(entry) && typeof entry.t === "number" ? entry.t : NaN; const start = parseKey(key).getTime(); const end = parseKey(shiftKey(key, 1)).getTime(); return Number.isFinite(stamp) && stamp >= start && stamp < end; }))) throw new Error("Une entrée de joint est invalide pour le " + key + ".");
+    if (rec.cigAt !== undefined && (!Array.isArray(rec.cigAt) || !rec.cigAt.every((stamp) => { const start = parseKey(key).getTime(); const end = parseKey(shiftKey(key, 1)).getTime(); return Number.isFinite(stamp) && stamp >= start && stamp < end; }))) throw new Error("Une entrée de cigarette est invalide pour le " + key + ".");
     if (!rec.off || typeof rec.off !== "object" || Array.isArray(rec.off) || !["cannabis","cigs","papers"].every((id) => typeof rec.off[id] === "boolean")) throw new Error("Les trois cases d'une journée sont absentes ou invalides pour le " + key + ".");
+    if (!Array.isArray(rec.cigAt)) rec.cigAt = [];
+    if (!Array.isArray(rec.jointAt)) rec.jointAt = [];
   }
   return { startedAt: saved.startedAt || null, settings: { ...DEFAULTS, ...saved.settings }, days: saved.days };
 }
@@ -342,7 +354,7 @@ function eachKey(from, to) {
   while (k <= to && out.length < 4000) { out.push(k); k = shiftKey(k, 1); }
   return out;
 }
-function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null, jointAt: [] }; }
+function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null, jointAt: [], cigAt: [] }; }
 function jointTime(entry) { return typeof entry === "number" ? entry : entry.t; }
 function jointTag(entry) {
   if (typeof entry === "number") return { t: entry, mood: 0, trigger: "" };
@@ -362,15 +374,15 @@ function realSpent(now = Date.now()) {
   const end = Number(now);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
   const price = jointPrice(costs(state.settings));
-  const unit = price.cannabis + price.cigs + price.papers;
-  let n = 0;
+  let joints = 0, cigarettes = 0;
   for (const rec of Object.values(state.days)) {
     for (const entry of rec.jointAt || []) {
       const stamp = jointTime(entry);
-      if (Number.isFinite(stamp) && stamp >= start && stamp <= end) n += 1;
+      if (Number.isFinite(stamp) && stamp >= start && stamp <= end) joints += 1;
     }
+    for (const stamp of rec.cigAt || []) if (Number.isFinite(stamp) && stamp >= start && stamp <= end) cigarettes += 1;
   }
-  return round2(n * unit);
+  return round2(joints * (price.cannabis + price.cigs + price.papers) + cigarettes * price.cigs);
 }
 function dropJoint(t) {
   const key = todayKey();
@@ -807,16 +819,16 @@ function viewToday() {
   const line = advice(target.mood, target.trigger);
   const lit = !isCleanDay(rec);
   const opts = (list) => list.map((item) => `<option ${target.trigger === item ? "selected" : ""}>${esc(item)}</option>`).join("");
-  const toggles = hasJointsToday
-    ? `<div class="detail"><p class="kicker">Cases de secours</p><p class="muted">Ignorées : ${rec.jointAt.length} joint${rec.jointAt.length > 1 ? "s" : ""} enregistré${rec.jointAt.length > 1 ? "s" : ""}. Les joints notés font foi.</p></div>`
-    : `<p class="kicker">Cases de secours · seulement si aucun joint n'est noté</p>` + SUBSTANCES.map(([id, label, note]) => {
+  const toggles = `<details class="fallback"><summary>Autre suivi · si tu n'as pas noté de joint</summary>${hasJointsToday
+    ? `<p class="muted">Cases ignorées aujourd'hui : ${rec.jointAt.length} joint${rec.jointAt.length > 1 ? "s" : ""} enregistré${rec.jointAt.length > 1 ? "s" : ""}. Les joints notés font foi.</p>`
+    : SUBSTANCES.map(([id, label, note]) => {
       const on = rec.off[id];
       return `<button class="toggle ${on ? "on" : ""}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${id}" ${locked ? "disabled" : ""}>
         <span class="ico-wrap">${icon(id)}</span>
         <span style="flex:1"><span style="display:block">${label}</span><span class="muted" style="font-size:.9rem">${on ? "lâché aujourd'hui" : "pas lâché"} · ${note}</span></span>
         <span class="serif ${on ? "good" : "bad"}">${on ? "+" : "−"}${euro(bill[id])}</span>
         <span class="switch"><span class="knob"></span></span></button>`;
-    }).join("");
+    }).join("")}</details>`;
   return `${atmosphere(lit)}<div class="shell wrap ${lit ? "" : "quiet-room"} ${ui.sting ? "sting" : ""}">
     <header class="top">${heart(true, false)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
     <div class="pad" style="flex:1;padding-bottom:8rem">
@@ -824,7 +836,12 @@ function viewToday() {
       <input id="why" class="why" maxlength="140" placeholder="Une ligne. La tienne." value="${esc(state.settings.why)}">
       <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${clockNow()}</p><p class="kicker">Heure actuelle</p><p class="muted" data-elapsed style="font-size:.75rem">depuis le clic ${elapsed(state.startedAt, Date.now())}</p></div></div>
       <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.35rem;color:var(--fg)">Capital tenu</p><p class="serif bad num" data-deficit style="font-size:1.8rem;margin:.8rem 0 0">− ${euro(realSpent())}</p><p class="kicker">Déficit réel</p><p class="muted">À cette seconde, les joints notés. Pas la journée entière.</p><details class="info"><summary>Infos</summary><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></details></div>
-      <div class="joints">
+      <div class="quick-actions">
+        <button type="button" class="quick-add" data-act="joint-form" ${locked ? "disabled" : ""}>＋ Ajouter un joint</button>
+        <button type="button" class="quick-cig" data-act="cig-add" ${locked ? "disabled" : ""}>＋ Cigarette seule <span>${(rec.cigAt || []).length} aujourd'hui</span></button>
+      </div>
+      ${ui.jointFormOpen ? `<div class="joints">
+        <div class="row"><p class="addlabel">Nouveau joint</p><button type="button" class="muted" data-act="joint-form-close">Fermer ×</button></div>
         <p class="addlabel">Combien</p>
         <div class="spin">
           <button type="button" class="down" data-act="batch" data-dir="-1" ${ui.batch ? "" : "disabled"} aria-label="Descendre">−</button>
@@ -868,7 +885,7 @@ function viewToday() {
         <p class="muted" style="text-align:center">Un par un, dans le déficit et les courbes. ${((state.days[targetKey()] || {}).jointAt || []).length} déjà dans le calcul.</p>
         <p class="muted">${esc(jointMoments().line)}</p>
         ${([...((state.days[targetKey()] || {}).jointAt || [])].sort((a, b) => jointTime(a) - jointTime(b)).reverse().slice(0, 8).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
-      </div>
+      </div>` : ""}
       ${toggles}
       <div class="verdict">${locked
         ? `<div class="detail"><p class="kicker">Journée notée</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isCleanDay(rec) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Figée à ${clock(rec.lockedAt)}. Les cases ne bougent plus.</p></div>`
@@ -1019,7 +1036,10 @@ function livePack(now = new Date()) {
   const step = Math.max(1, Math.ceil(total / 180));
   const stamps = new Set([startMs, endMs]);
   for (let m = 0; m <= total; m += step) stamps.add(Math.min(endMs, startMs + m * 60000));
-  for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) { const t = jointTime(stamp); if (t >= startMs && t <= endMs) stamps.add(t); }
+  for (const rec of Object.values(state.days)) {
+    for (const entry of (rec.jointAt || [])) { const t = jointTime(entry); if (t >= startMs && t <= endMs) stamps.add(t); }
+    for (const t of (rec.cigAt || [])) if (t >= startMs && t <= endMs) stamps.add(t);
+  }
   const points = [...stamps].sort((a, b) => a - b).map((stamp) => {
     const acc = accruedAt(stamp);
     return { label: stamp === startMs ? "0" : minuteLabel(startMs, stamp), saved: round2(acc.saved), spentLine: round2(-acc.spent), cannabis: round2(acc.cannabis), cigs: round2(acc.cigs), papers: round2(acc.papers) };
@@ -1032,15 +1052,21 @@ function realPack(now = new Date()) {
   const startMs = new Date(state.startedAt).getTime();
   const endMs = now.getTime();
   const stamps = new Set([startMs, endMs]);
-  for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) { const t = jointTime(stamp); if (t >= startMs && t <= endMs) stamps.add(t); }
+  for (const rec of Object.values(state.days)) {
+    for (const entry of (rec.jointAt || [])) { const t = jointTime(entry); if (t >= startMs && t <= endMs) stamps.add(t); }
+    for (const t of (rec.cigAt || [])) if (t >= startMs && t <= endMs) stamps.add(t);
+  }
   const countAt = (t) => {
-    let n = 0;
-    for (const rec of Object.values(state.days)) for (const stamp of (rec.jointAt || [])) { const x = jointTime(stamp); if (x >= startMs && x <= t) n += 1; }
-    return n;
+    let joints = 0, cigarettes = 0;
+    for (const rec of Object.values(state.days)) {
+      for (const entry of (rec.jointAt || [])) { const x = jointTime(entry); if (x >= startMs && x <= t) joints += 1; }
+      for (const x of (rec.cigAt || [])) if (x >= startMs && x <= t) cigarettes += 1;
+    }
+    return { joints, cigarettes };
   };
   return [...stamps].sort((a, b) => a - b).map((t) => {
     const n = countAt(t);
-    return { label: t === startMs ? "0" : minuteLabel(startMs, t), shit: round2(-n * price.cannabis), clope: round2(-n * price.cigs), feuille: round2(-n * price.papers) };
+    return { label: t === startMs ? "0" : minuteLabel(startMs, t), shit: round2(-n.joints * price.cannabis), clope: round2(-(n.joints + n.cigarettes) * price.cigs), feuille: round2(-n.joints * price.papers) };
   });
 }
 function chartSvg(points, specs, aria, h = 210) {
@@ -1306,12 +1332,26 @@ app.addEventListener("click", (event) => {
     ui.batch = Math.max(0, Math.min(30, (ui.batch || 0) + Number(node.dataset.dir || 0)));
     render();
     return;
+  } else if (act === "joint-form") {
+    ui.jointFormOpen = true;
+  } else if (act === "joint-form-close") {
+    ui.jointFormOpen = false;
+  } else if (act === "cig-add") {
+    const key = todayKey();
+    const rec = state.days[key] || blankDay();
+    if (rec.lockedAt) return;
+    rec.cigAt = [...(rec.cigAt || []), Date.now()];
+    state.days[key] = rec;
+    save();
+    render();
+    return;
   } else if (act === "save") {
     const n = ui.batch || 0;
     if (!n) return;
     const have = ((state.days[targetKey()] || {}).jointAt || []).length;
     setJoints(have + n);
     ui.batch = 1;
+    ui.jointFormOpen = false;
     render();
     return;
   } else if (act === "toggle") {
