@@ -1,4 +1,4 @@
-var CACHE = 'jours-propres-v1';
+var CACHE = 'jours-propres-v2';
 var ASSETS = [
   './',
   './index.html',
