@@ -888,8 +888,8 @@ function viewToday() {
       </div>` : ""}
       ${toggles}
       <div class="verdict">${locked
-        ? `<div class="detail"><p class="kicker">Journée notée</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isCleanDay(rec) ? "Journée propre" : isNone(rec.off) ? "Journée ratée" : "Incomplète"}</p><p class="muted">Figée à ${clock(rec.lockedAt)}. Les cases ne bougent plus.</p></div>`
-        : `<p class="kicker">Fin de journée</p><p class="muted" style="margin:.35rem 0 .8rem">À appuyer le soir. Ça enregistre les trois cases et les fige : après, tu ne peux plus les changer. La série ne continue que si les trois sont lâchées.</p><button class="cta ${isCleanDay(rec) ? "good" : "bad"}" data-act="lock">${isCleanDay(rec) ? "Noter la journée — tenue" : "Noter la journée — pas tenue"}</button>`}
+        ? `<div class="detail"><p class="kicker">Journée clôturée</p><p class="serif" style="font-size:1.5rem;margin:.2rem 0">${isCleanDay(rec) ? "Journée propre" : isNone(rec.off) ? "Journée avec consommation" : "Journée incomplète"}</p><p class="muted">Enregistrée automatiquement à ${clock(rec.lockedAt)}.</p></div>`
+        : `<p class="muted" style="text-align:center;font-size:.8rem">Tout s'enregistre automatiquement. La journée sera clôturée à minuit.</p>`}
       </div>
     </div>
     ${nav()}
