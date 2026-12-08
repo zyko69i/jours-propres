@@ -809,7 +809,7 @@ function viewToday() {
   const opts = (list) => list.map((item) => `<option ${target.trigger === item ? "selected" : ""}>${esc(item)}</option>`).join("");
   const toggles = hasJointsToday
     ? `<div class="detail"><p class="kicker">Cases de secours</p><p class="muted">Ignorées : ${rec.jointAt.length} joint${rec.jointAt.length > 1 ? "s" : ""} enregistré${rec.jointAt.length > 1 ? "s" : ""}. Les joints notés font foi.</p></div>`
-    : SUBSTANCES.map(([id, label, note]) => {
+    : `<p class="kicker">Cases de secours · seulement si aucun joint n'est noté</p>` + SUBSTANCES.map(([id, label, note]) => {
       const on = rec.off[id];
       return `<button class="toggle ${on ? "on" : ""}" role="switch" aria-checked="${on}" data-act="toggle" data-id="${id}" ${locked ? "disabled" : ""}>
         <span class="ico-wrap">${icon(id)}</span>
