@@ -150,12 +150,14 @@ select, .field { width: 100%; height: 3rem; border-radius: 1rem; border: 1px sol
 .calendar-day { position:relative; min-width:0; aspect-ratio:1; border:1px solid #294333; border-radius:.85rem; background:#17291e; color:var(--fg); font-size:.9rem; font-weight:500; display:flex; align-items:center; justify-content:center; transition:transform .15s,border-color .15s,background .15s; }
 .calendar-day:active:not(:disabled) { transform:scale(.94); }
 .calendar-day.clean { background:color-mix(in srgb,var(--good) 18%,#102117); border-color:color-mix(in srgb,var(--good) 52%,#294333); color:var(--good); }
-.calendar-day.fail,.calendar-day.missed { background:color-mix(in srgb,var(--bad) 17%,#102117); border-color:color-mix(in srgb,var(--bad) 48%,#294333); color:#ff9b8b; }
+.calendar-day.fail,.calendar-day.missed,.calendar-day.joint { background:color-mix(in srgb,var(--bad) 17%,#102117); border-color:color-mix(in srgb,var(--bad) 48%,#294333); color:#ff9b8b; }
+.calendar-day.cigs { background:color-mix(in srgb,#e58b43 18%,#102117); border-color:#a96d3c; color:#f0ad70; }
+.calendar-day.both { background:linear-gradient(135deg,color-mix(in srgb,var(--bad) 24%,#102117) 0 49%,color-mix(in srgb,#e58b43 24%,#102117) 51% 100%); border-color:#a96d3c; color:#ffc18a; }
 .calendar-day.mixed { background:linear-gradient(135deg,color-mix(in srgb,var(--good) 20%,#102117) 0 49%,color-mix(in srgb,var(--bad) 20%,#102117) 51% 100%); border-color:#80634a; color:var(--fg); }
 .calendar-day.open { background:#1b3526; border-color:#55785d; color:var(--fg); }
 .calendar-day.today { outline:2px solid var(--fg); outline-offset:2px; }
 .calendar-day.selected { box-shadow:0 0 0 3px color-mix(in srgb,var(--warm) 65%,transparent); border-color:var(--warm); }
-.calendar-day.clean::after,.calendar-day.fail::after,.calendar-day.missed::after,.calendar-day.mixed::after,.calendar-day.open::after { content:""; position:absolute; width:.28rem; height:.28rem; border-radius:50%; bottom:.28rem; background:currentColor; opacity:.9; }
+.calendar-day.clean::after,.calendar-day.fail::after,.calendar-day.missed::after,.calendar-day.mixed::after,.calendar-day.open::after,.calendar-day.joint::after,.calendar-day.cigs::after,.calendar-day.both::after { content:""; position:absolute; width:.28rem; height:.28rem; border-radius:50%; bottom:.28rem; background:currentColor; opacity:.9; }
 .calendar-day:disabled { opacity:.22; background:#0b1710; border-color:#203329; color:var(--muted); }
 .calendar-legend { display:flex; flex-wrap:wrap; gap:.55rem .9rem; margin-top:1rem; padding-top:.85rem; border-top:1px solid #294333; }
 .calendar-legend span { display:inline-flex; align-items:center; gap:.35rem; color:var(--muted); font-size:.68rem; }
@@ -478,12 +480,22 @@ function offFor(key, today, rec) {
 function statusFor(key, today, start, rec) {
   if (key < start) return "before";
   if (key > today) return "future";
+  const hasJoints = Array.isArray(rec?.jointAt) && rec.jointAt.length > 0;
+  const hasCigs = Array.isArray(rec?.cigAt) && rec.cigAt.length > 0;
+  if (hasJoints && hasCigs) return "both";
+  if (hasJoints) return "joint";
+  if (hasCigs) return "cigs";
   if (key === today && !rec?.lockedAt) return "open";
   if (!rec?.lockedAt) return "missed";
-  if (Array.isArray(rec?.jointAt) && rec.jointAt.length > 0) return "fail";
   if (isCleanDay(rec)) return "clean";
-  if (isNone(rec.off)) return "fail";
+  if (isNone(rec.off)) return "missed";
   return "mixed";
+}
+function dayNumber(now = new Date()) {
+  if (!state.startedAt) return 0;
+  const start = todayKey(new Date(state.startedAt));
+  const today = todayKey(now);
+  return Math.max(1, Math.round((parseKey(today) - parseKey(start)) / 86400000) + 1);
 }
 function streak(now = new Date()) {
   if (!state.startedAt) return 0;
@@ -889,7 +901,7 @@ function viewToday() {
     <div class="pad" style="flex:1;padding-bottom:8rem">
       <label class="kicker" for="why">Pourquoi</label>
       <input id="why" class="why" maxlength="140" placeholder="Une ligne. La tienne." value="${esc(state.settings.why)}">
-      <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${streak()}</p><p class="kicker">Série</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${clockNow()}</p><p class="kicker">Heure actuelle</p><p class="muted" data-elapsed style="font-size:.75rem">depuis le clic ${elapsed(state.startedAt, Date.now())}</p></div></div>
+      <div class="row" style="margin-top:1.4rem"><div><p class="serif num" style="font-size:1.8rem;margin:0">Jour ${dayNumber()}</p><p class="kicker">Depuis le démarrage · ${streak()} jour(s) propre(s) de suite</p></div><div style="text-align:right"><p class="serif num" data-clock style="font-size:1.8rem;margin:0">${clockNow()}</p><p class="kicker">Heure actuelle</p><p class="muted" data-elapsed style="font-size:.75rem">depuis le clic ${elapsed(state.startedAt, Date.now())}</p></div></div>
       <div class="capital"><div class="ember"></div><p class="figure num">${euro(all.saved)}</p><p class="kicker" style="margin-top:.35rem;color:var(--fg)">Capital tenu</p><p class="serif bad num" data-deficit style="font-size:1.8rem;margin:.8rem 0 0">− ${euro(realSpent())}</p><p class="kicker">Déficit réel</p><p class="muted">À cette seconde, les joints notés. Pas la journée entière.</p><details class="info"><summary>Infos</summary><p class="muted">partis · ${euro(bill.total)} / jour · ${euro(month)} / mois si rien ne change</p><p class="muted">Aujourd'hui ${euro(money.saved)} tenus, ${euro(money.spent)} en jeu${locked ? "" : " · journée pas encore notée"}</p></details></div>
       <div class="quick-actions">
         <button type="button" class="quick-add" data-act="joint-form" ${locked ? "disabled" : ""}>＋ Ajouter un joint</button>
@@ -975,10 +987,13 @@ function viewCal() {
     const st = statusFor(ui.picked, today, startKey, rec);
     const off = st === "missed" || !rec ? { cannabis: false, cigs: false, papers: false } : rec.off;
     const money = split(off, bill);
-    const labels = { before: "Avant le chrono", future: "Pas encore", open: "En cours", clean: "Propre", mixed: "Incomplète", fail: "Ratée", missed: "Sans verdict" };
+    const labels = { before: "Avant le chrono", future: "Pas encore", open: "En cours", clean: "Propre", mixed: "Incomplète", fail: "Joint noté", joint: "Joint(s) noté(s)", cigs: "Cigarette(s) seule(s)", both: "Joints + cigarettes", missed: "Sans verdict" };
+    const jointRows = [...(rec?.jointAt || [])].sort((a, b) => jointTime(a) - jointTime(b)).map(jointTag).map((tag) => `<p class="tag"><span>🟢 Joint · ${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join("");
+    const cigRows = [...(rec?.cigAt || [])].sort((a, b) => a - b).map((t) => `<p class="tag"><span>🟠 Cigarette · ${clockHm(t)}</span></p>`).join("");
     detail = `<div class="detail calendar-detail"><p class="kicker">${esc(longDate(ui.picked))}</p><p class="serif" style="font-size:1.6rem;margin:.2rem 0">${labels[st]}</p>
       <p>Humeur ${rec?.mood ?? "—"} · ${esc(rec?.trigger || "pas de déclencheur")}</p>
-      ${([...((rec?.jointAt || []))].sort((a, b) => jointTime(a) - jointTime(b)).map(jointTag).map((tag) => `<p class="tag"><span>${clockHm(tag.t)}</span><span>humeur ${tag.mood || "—"} · ${esc(tag.trigger || "pas nommé")}</span></p>`).join(""))}
+      ${jointRows}${cigRows}
+      <p class="muted">${(rec?.jointAt || []).length} joint(s) · ${(rec?.cigAt || []).length} cigarette(s)</p>
       <p class="muted">${euro(money.saved)} tenus, ${euro(money.spent)} partis${rec?.lockedAt ? ` · verdict ${clock(rec.lockedAt)}` : ""}</p></div>`;
   }
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
@@ -992,8 +1007,10 @@ function viewCal() {
           <div class="calendar-grid">${["L","M","M","J","V","S","D"].map((d) => `<span class="calendar-dow">${d}</span>`).join("")}${days}</div>
           <div class="calendar-legend">
             <span><i style="background:var(--good)"></i>Propre</span>
-            <span><i style="background:var(--bad)"></i>Consommation</span>
-            <span><i style="background:#d9a64b"></i>Mixte</span>
+            <span><i style="background:var(--bad)"></i>Joint</span>
+            <span><i style="background:#e58b43"></i>Cigarette seule</span>
+            <span><i style="background:#d9a64b"></i>Joint + cigarette</span>
+            <span><i style="background:#d9a64b"></i>Mixte / à préciser</span>
             <span><i style="background:#55785d"></i>En cours</span>
           </div>
         </div>
@@ -1630,9 +1647,11 @@ app.addEventListener("change", (event) => {
 let observedDay = todayKey();
 function syncDayBoundary(force = false) {
   const current = todayKey();
-  if (!force && current === observedDay) return;
+  const changed = current !== observedDay;
+  if (!force && !changed) return;
   observedDay = current;
-  if (finalizeElapsedDays()) render();
+  const finalized = finalizeElapsedDays();
+  if (changed || finalized) render();
 }
 
 syncDayBoundary(true);
