@@ -1,19 +1,5 @@
-var CACHE = 'jours-propres-v3';
-var ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './logic.js',
-  './app.js',
-  './manifest.json',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable.png',
-  './icons/apple-touch-icon.png',
-  './fonts/inter-latin-200.woff2',
-  './fonts/inter-latin-300.woff2'
-];
+var CACHE = 'jours-propres-v4';
+var ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -43,15 +29,34 @@ self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).then(function (response) {
+        if (response && response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE).then(function (cache) {
+            cache.put('./index.html', copy);
+          });
+        }
+        return response;
+      }).catch(function () {
+        return caches.open(CACHE).then(function (cache) {
+          return cache.match('./index.html');
+        });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.open(CACHE).then(function (cache) {
       return cache.match(event.request).then(function (cached) {
         if (cached) return cached;
-        return fetch(event.request).then(function (res) {
-          if (res && res.ok) cache.put(event.request, res.clone());
-          return res;
+        return fetch(event.request).then(function (response) {
+          if (response && response.ok) cache.put(event.request, response.clone());
+          return response;
         }).catch(function () {
-          if (event.request.mode === 'navigate') return cache.match('./index.html');
           return new Response('', { status: 504, statusText: 'offline' });
         });
       });
