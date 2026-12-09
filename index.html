@@ -90,6 +90,21 @@ h1 { font-family: Fraunces, Palatino, serif; font-weight: 520; font-size: clamp(
 .quick-add { border-color:color-mix(in srgb,var(--good) 55%,var(--line)); color:var(--good); }
 .quick-cig { color:#f0b429; }
 .quick-cig span { display:block; font-size:.7rem; color:var(--muted); margin-top:.15rem; }
+.urge-button { width:100%; min-height:3.1rem; margin:.1rem 0 1rem; border:1px solid color-mix(in srgb,var(--warm) 55%,var(--line)); border-radius:1rem; background:color-mix(in srgb,var(--warm) 10%,var(--surface)); color:var(--fg); font-weight:600; }
+.urge-panel { margin:.6rem 0 1.2rem; padding:1rem; border:1px solid var(--line); border-radius:1rem; background:var(--surface); }
+.paired-card { margin:0 0 1.2rem; padding:1rem; border:1px solid var(--line); border-radius:1.1rem; background:var(--surface); }
+.pair-legend { display:flex; gap:1rem; font-size:.75rem; color:var(--muted); margin:.6rem 0; }
+.pair-legend span { display:flex; align-items:center; gap:.35rem; }
+.pair-legend i { display:inline-block; width:.55rem; height:.55rem; border-radius:50%; }
+.pair-joint { background:var(--bad); }
+.pair-cig { background:#e58b43; }
+.paired-chart { display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); gap:.25rem; height:7rem; align-items:stretch; }
+.pair-day { min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:.3rem; }
+.pair-bars { height:5.7rem; width:100%; display:flex; align-items:flex-end; justify-content:center; gap:2px; border-bottom:1px solid var(--line); }
+.pair-bars i { width:42%; min-height:1px; border-radius:3px 3px 0 0; }
+.pair-day span { font-size:.52rem; color:var(--muted); white-space:nowrap; }
+.transfer-alert { margin-top:.8rem; padding:.8rem; border-radius:.8rem; border:1px solid #a96d3c; background:color-mix(in srgb,#e58b43 10%,var(--surface)); font-size:.85rem; }
+.transfer-alert p { margin:.4rem 0 0; }
 .fallback { margin:1.2rem 0; border-top:1px solid var(--line); padding-top:.7rem; opacity:.72; }
 .fallback summary { cursor:pointer; color:var(--muted); font-size:.72rem; letter-spacing:.08em; }
 .fallback[open] { opacity:1; }
@@ -303,7 +318,7 @@ const LINES = {
   start: "Ça bat. Même si tu fumes encore.",
 };
 
-const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false, when: null, batch: 1, jointFormOpen: false };
+const ui = { step: 0, tab: "today", panel: null, line: "", sting: false, month: null, picked: null, adding: false, armed: false, when: null, batch: 1, jointFormOpen: false, urgeOpen: false };
 let storageIssue = "";
 let recoveryRaw = null;
 let state = load();
@@ -411,7 +426,7 @@ function eachKey(from, to) {
   while (k <= to && out.length < 4000) { out.push(k); k = shiftKey(k, 1); }
   return out;
 }
-function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null, jointAt: [], cigAt: [] }; }
+function blankDay() { return { off: { cannabis: false, cigs: false, papers: false }, mood: 4, trigger: "", lockedAt: null, jointAt: [], cigAt: [], urgeAt: [] }; }
 function jointTime(entry) { return typeof entry === "number" ? entry : entry.t; }
 function jointTag(entry) {
   if (typeof entry === "number") return { t: entry, mood: 0, trigger: "" };
@@ -907,6 +922,8 @@ function viewToday() {
         <button type="button" class="quick-add" data-act="joint-form" ${locked ? "disabled" : ""}>＋ Ajouter un joint</button>
         <button type="button" class="quick-cig" data-act="cig-add" ${locked ? "disabled" : ""}>＋ Cigarette seule <span>${(rec.cigAt || []).length} aujourd'hui</span></button>
       </div>
+      <button type="button" class="urge-button" data-act="urge-open" ${locked ? "disabled" : ""}>J’ai envie de fumer</button>
+      ${ui.urgeOpen ? `<section class="urge-panel"><div class="row"><p class="addlabel">Noter cette envie</p><button class="muted" data-act="urge-close">Fermer ×</button></div><label class="lab"><span>Envie de quoi ?</span><select id="urge-substance" class="field"><option value="joint">Joint</option><option value="cig">Cigarette</option><option value="both">Les deux</option></select></label><label class="lab"><span>Déclencheur</span><select id="urge-reason" class="field"><option value="manque">Manque de cannabis</option><option value="geste">Besoin du geste</option><option value="nicotine">Besoin de nicotine</option><option value="habitude">Habitude (café, trajet, pause, soirée)</option></select></label><label class="lab"><span>Après quelques minutes</span><select id="urge-outcome" class="field"><option value="resisted">J’ai résisté / l’envie est passée</option><option value="joint">J’ai fumé un joint</option><option value="cig">J’ai fumé une cigarette</option><option value="both">J’ai fumé les deux</option></select></label><p class="muted" style="font-size:.75rem">Si tu as fumé, note ensuite la consommation avec les boutons habituels. Cette note d’envie ne compte pas comme un joint ou une cigarette.</p><button class="cta" data-act="urge-save">Enregistrer</button></section>` : ""}
       ${ui.jointFormOpen ? `<div class="joints">
         <div class="row"><p class="addlabel">Nouveau joint</p><button type="button" class="muted" data-act="joint-form-close">Fermer ×</button></div>
         <p class="addlabel">Combien</p>
@@ -1284,9 +1301,36 @@ function analyticsDashboard() {
     insightPanel(a)+
     '<section class="stats-section"><div class="section-head"><div><p class="kicker">La suite</p><h2>Les données qui rendront l\'analyse meilleure</h2></div></div><div class="next-list"><p><b>1.</b> Noter les cigarettes fumées seules, sans les confondre avec celles des joints.</p><p><b>2.</b> Garder l\'heure et le déclencheur pour chaque joint.</p><p><b>3.</b> Ajouter plus tard le niveau d\'envie avant de fumer et l\'intensité après 10 minutes d\'attente.</p></div></section>';
 }
+function recentConsumptionInsight(now = new Date()) {
+  const today = todayKey(now);
+  const recent = eachKey(shiftKey(today, -6), today);
+  const previous = eachKey(shiftKey(today, -13), shiftKey(today, -7));
+  const sum = (keys) => {
+    let joints = 0, cigs = 0, days = 0;
+    for (const key of keys) {
+      const rec = state.days[key];
+      if (!rec || !Array.isArray(rec.jointAt) || !Array.isArray(rec.cigAt)) continue;
+      joints += rec.jointAt.length; cigs += rec.cigAt.length; days += 1;
+    }
+    return { joints, cigs, days };
+  };
+  const current = sum(recent), prior = sum(previous);
+  return { show: current.days >= 3 && prior.days >= 3 && current.joints < prior.joints && current.cigs > prior.cigs, current, prior };
+}
+function pairedConsumptionBlock() {
+  const today = todayKey();
+  const values = eachKey(shiftKey(today, -13), today).map((key) => {
+    const rec = state.days[key] || {}, d = parseKey(key);
+    return { label: d.getDate() + "/" + (d.getMonth() + 1), joints: (rec.jointAt || []).length, cigs: (rec.cigAt || []).length };
+  });
+  const max = Math.max(1, ...values.flatMap((v) => [v.joints, v.cigs]));
+  const bars = values.map((v) => `<div class="pair-day" title="${esc(v.label)} · ${v.joints} joint(s) · ${v.cigs} cigarette(s)"><div class="pair-bars"><i class="pair-joint" style="height:${Math.max(v.joints ? 4 : 1, v.joints / max * 100)}%"></i><i class="pair-cig" style="height:${Math.max(v.cigs ? 4 : 1, v.cigs / max * 100)}%"></i></div><span>${esc(v.label)}</span></div>`).join("");
+  const alert = recentConsumptionInsight();
+  return `<section class="paired-card"><p class="kicker">Joints et cigarettes · 14 derniers jours</p><div class="pair-legend"><span><i class="pair-joint"></i>Joints</span><span><i class="pair-cig"></i>Cigarettes</span></div><div class="paired-chart">${bars}</div><p class="muted" style="font-size:.72rem">Comparaison des quantités enregistrées chaque jour. Les jours sans saisie peuvent sous-estimer les totaux.</p>${alert.show ? `<div class="transfer-alert"><strong>Attention au transfert</strong><p>Les joints diminuent mais les cigarettes augmentent sur les 7 derniers jours, par rapport aux 7 jours précédents. Ce signal sert à ajuster le plan, pas à te juger.</p><p class="muted">Joints : ${alert.prior.joints} → ${alert.current.joints} · Cigarettes : ${alert.prior.cigs} → ${alert.current.cigs}</p></div>` : `<p class="muted" style="font-size:.78rem">Le signal de transfert apparaîtra quand plusieurs journées seront suffisamment renseignées.</p>`}</section>`;
+}
 function viewCurves() {
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
-    <div class="pad stats-pad" style="padding-bottom:8rem">${analyticsDashboard()}<div class="legacy-curves"><p class="kicker">Suivi financier détaillé</p>${liveCharts()}</div></div>${nav()}</div>`;
+    <div class="pad stats-pad" style="padding-bottom:8rem">${pairedConsumptionBlock()}${analyticsDashboard()}<div class="legacy-curves"><p class="kicker">Suivi financier détaillé</p>${liveCharts()}</div></div>${nav()}</div>`;
 }
 
 function viewMenu() {
@@ -1515,6 +1559,19 @@ app.addEventListener("click", (event) => {
     ui.batch = Math.max(0, Math.min(30, (ui.batch || 0) + Number(node.dataset.dir || 0)));
     render();
     return;
+  } else if (act === "urge-open") {
+    ui.urgeOpen = true;
+  } else if (act === "urge-close") {
+    ui.urgeOpen = false;
+  } else if (act === "urge-save") {
+    const key = todayKey();
+    const prev = state.days[key] || blankDay();
+    if (prev.lockedAt) return;
+    const substance = document.getElementById("urge-substance")?.value || "joint";
+    const reason = document.getElementById("urge-reason")?.value || "manque";
+    const outcome = document.getElementById("urge-outcome")?.value || "resisted";
+    prev.urgeAt = [...(prev.urgeAt || []), { t: Date.now(), substance, reason, outcome }];
+    state.days[key] = prev; save(); ui.urgeOpen = false; render(); return;
   } else if (act === "joint-form") {
     ui.jointFormOpen = true;
   } else if (act === "joint-form-close") {
