@@ -1599,7 +1599,8 @@ app.addEventListener("click", (event) => {
     ui.formType = "joint"; ui.jointFormOpen = true;
   } else if (act === "joint-form-close") {
     ui.jointFormOpen = false;
-  } else if (act === "cig-form") { ui.formType = "cig"; ui.batch = 1; ui.when = null; ui.jointFormOpen = true;\n  } else if (act === "cig-add") {
+  } else if (act === "cig-form") { ui.formType = "cig"; ui.batch = 1; ui.when = null; ui.jointFormOpen = true;
+  } else if (act === "cig-add") {
     const key = todayKey();
     const rec = state.days[key] || blankDay();
     if (rec.lockedAt) return;
