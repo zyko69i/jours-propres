@@ -194,6 +194,61 @@ select, .field { width: 100%; height: 3rem; border-radius: 1rem; border: 1px sol
 @media (prefers-reduced-motion: reduce) {
   .heart.beat, .pulse, .puff, .sting .ember { animation: none; }
 }
+
+/* Tableau de bord analytique */
+.stats-pad { padding-top:.35rem; }
+.stats-hero { position:relative; overflow:hidden; min-height:13rem; padding:1.2rem 1.15rem; border:1px solid #294333; border-radius:1.5rem; background:radial-gradient(circle at 82% 28%,#4b2b8a88,transparent 42%),linear-gradient(145deg,#172b20,#0a1510 72%); }
+.stats-hero h1 { font-size:2.25rem; margin:.6rem 0; }
+.stats-hero h1 em { color:#b6ff8a; font-style:normal; }
+.stats-hero .muted { max-width:15rem; font-size:.88rem; line-height:1.5; }
+.hero-orbit { position:absolute; width:8.5rem; height:8.5rem; right:-1.1rem; bottom:-1.5rem; border:1px solid #8fef7844; border-radius:50%; box-shadow:0 0 35px #8fef7820,inset 0 0 25px #8fef7818; }
+.hero-orbit:before,.hero-orbit:after { content:""; position:absolute; inset:1rem; border:1px solid #b07cff66; border-radius:50%; transform:rotate(35deg) scaleX(.55); }
+.hero-orbit:after { transform:rotate(-35deg) scaleX(.55); }
+.hero-orbit span { position:absolute; width:.38rem; height:.38rem; border-radius:50%; background:#b6ff8a; box-shadow:0 0 12px #b6ff8a; }
+.hero-orbit span:nth-child(1){top:1.1rem;left:2rem}.hero-orbit span:nth-child(2){right:1.1rem;top:3.8rem;background:#c39bff}.hero-orbit span:nth-child(3){bottom:1.2rem;left:3.5rem;background:#f0b429}
+.hero-orbit b { position:absolute; inset:0; display:grid; place-items:center; color:#d5ffc0; font-size:1.7rem; text-shadow:0 0 20px #b6ff8a; }
+.stats-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin: .85rem 0 1.1rem; }
+.stat-card { min-width:0; padding:.9rem .85rem; border:1px solid var(--line); border-radius:1.1rem; background:linear-gradient(145deg,#14251b,#0d1811); }
+.stat-card .kicker { margin:.1rem 0 .45rem; font-size:.61rem; letter-spacing:.11em; }
+.stat-card strong { display:block; font-size:1.7rem; color:var(--fg); white-space:nowrap; }
+.stat-card p:last-child { margin:.25rem 0 0; font-size:.72rem; line-height:1.35; }
+.stat-card.green strong{color:var(--good)}.stat-card.gold strong{color:#f0c45f}.stat-card.purple strong{color:#c39bff}
+.stats-section { margin:1rem 0; padding:1.05rem .95rem; border:1px solid var(--line); border-radius:1.25rem; background:color-mix(in srgb,var(--surface) 88%,transparent); }
+.section-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.section-head .kicker { margin:0 0 .35rem; font-size:.62rem; }
+.section-head h2,.insight-card h2 { font-family:Fraunces,Palatino,serif; font-size:1.35rem; line-height:1.2; margin:0; font-weight:520; }
+.section-mark { color:var(--good); text-shadow:0 0 12px var(--good); }
+.points-chart { display:flex; align-items:flex-end; justify-content:space-between; gap:.24rem; height:8rem; margin-top:1.1rem; padding:.35rem 0 0; border-bottom:1px solid #294333; }
+.day-point { flex:1; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:.28rem; }
+.point-bar { width:min(72%,1rem); min-height:2px; border-radius:1rem 1rem .25rem .25rem; background:linear-gradient(180deg,#b6ff8a,#3b9c68); box-shadow:0 0 12px #8fef7833; }
+.point-dot { width:.34rem; height:.34rem; flex:none; border-radius:50%; background:#304538; margin-top:.08rem; }
+.point-dot.active { background:#b6ff8a; box-shadow:0 0 10px #8fef78; }
+.day-point span { font-size:.62rem; color:var(--muted); padding-bottom:.4rem; }
+.chart-legend { display:flex; flex-direction:column; gap:.45rem; margin-top:.75rem; }
+.chart-legend span { display:flex; align-items:center; gap:.4rem; font-size:.78rem; }
+.chart-legend i { width:.45rem;height:.45rem;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good); }
+.chart-legend small,.stats-note { color:var(--muted);font-size:.7rem;line-height:1.45; }
+.trigger-list { margin-top:.8rem; }
+.trigger-row { display:grid;grid-template-columns:6.3rem 1fr 1.3rem;align-items:center;gap:.5rem;margin:.75rem 0;font-size:.8rem; }
+.trigger-row b { text-align:right;color:var(--good); }
+.trigger-track { height:.42rem;border-radius:1rem;background:#263a2c;overflow:hidden; }
+.trigger-track i { display:block;height:100%;border-radius:1rem;background:linear-gradient(90deg,#8fef78,#b07cff); }
+.time-grid { display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.85rem; }
+.time-grid div { padding:.75rem .65rem;border-radius:.85rem;background:#0a1710;border:1px solid #203729; }
+.time-grid span { display:block;color:var(--muted);font-size:.68rem;line-height:1.35;min-height:2em; }
+.time-grid strong { display:block;margin-top:.35rem;font-family:Fraunces,Palatino,serif;font-size:1.25rem;color:var(--good); }
+.insight-card { position:relative;overflow:hidden;margin:1.1rem 0;padding:1.2rem 1rem;border:1px solid #7356a0;background:radial-gradient(circle at 100% 0%,#7545a944,transparent 40%),linear-gradient(145deg,#1d1930,#101b16);border-radius:1.35rem; }
+.insight-card h2 { font-size:1.55rem;margin:.4rem 0 .65rem;max-width:18rem; }
+.insight-card>p:not(.kicker):not(.insight-foot) { font-size:.87rem;line-height:1.5;color:#d4d8d1; }
+.insight-orb { float:right;width:2.4rem;height:2.4rem;display:grid;place-items:center;border:1px solid #b07cff88;border-radius:50%;color:#d2b5ff;box-shadow:0 0 20px #b07cff44; }
+.insight-action { margin-top:.9rem;padding:.85rem;border-radius:.9rem;background:#0a1511;border:1px solid #3c5943; }
+.insight-action span { display:block;color:#b6ff8a;text-transform:uppercase;letter-spacing:.1em;font-size:.62rem;margin-bottom:.45rem; }
+.insight-action strong { display:block;font-size:.86rem;line-height:1.5;font-weight:400; }
+.insight-foot { margin:.75rem 0 0;color:#9eaa9f;font-size:.67rem;line-height:1.4; }
+.next-list p { font-size:.82rem;line-height:1.5;color:#d2dfd3;margin:.7rem 0; }
+.next-list b { color:var(--good);margin-right:.35rem; }
+.legacy-curves { margin:1.2rem 0;padding:1rem .8rem;border:1px dashed #38503e;border-radius:1.2rem;opacity:.92; }
+.legacy-curves>.kicker { margin-top:0; }
 </style>
 </head>
 <body>
@@ -481,8 +536,8 @@ const MOOD_LINE = {
   5: "Haut. Pas le manque. Si tu roules, c'est l'habitude, pas l'humeur.",
 };
 function advice(mood, trigger) {
-  const base = MOOD_LINE[mood] || MOOD_LINE[3];
-  if (mood <= 3 && trigger && ADVICE[trigger]) return base + " " + ADVICE[trigger];
+  const base = ({1:"Là, ça semble vraiment difficile. Ne prends pas de décision dans la précipitation : éloigne ce qui te permet de fumer et cherche un peu de soutien.",2:"L'envie est présente. Donne-toi dix minutes avant de décider : change de pièce, bois un verre d'eau ou marche un peu.",3:"Tu peux encore choisir la suite. Observe l'envie quelques minutes sans agir tout de suite.",4:"Tu te sens plutôt stable. C'est un bon moment pour repérer ce qui déclenche l'automatisme, même quand l'humeur va bien.",5:"Tu te sens bien. Profite de ce moment pour préparer une alternative au prochain rituel."})[mood] || "Prends un instant pour observer ce qui se passe.";
+  if (trigger && ADVICE[trigger]) return base + " Situation : " + trigger + ". Essaie ceci : " + ADVICE[trigger];
   return base;
 }
 function jointMoments() {
@@ -1101,9 +1156,120 @@ function liveCharts() {
     <p class="muted">Les trois courbes sont le même joint. Elles descendent ensemble, chacune à son échelle.</p>
     ${momentBlock()}`;
 }
+
+function analyticsData(now = new Date()) {
+  const events = [];
+  const daily = {};
+  const triggers = {};
+  const moods = [];
+  for (const [key, rec] of Object.entries(state.days || {})) {
+    const day = daily[key] || (daily[key] = { joints: 0, cigarettes: 0, events: [] });
+    for (const entry of rec.jointAt || []) {
+      const t = jointTime(entry);
+      if (!Number.isFinite(t)) continue;
+      const tag = jointTag(entry);
+      events.push({ t, type: "joint", trigger: tag.trigger, mood: tag.mood });
+      day.joints += 1; day.events.push(t);
+      if (tag.trigger) triggers[tag.trigger] = (triggers[tag.trigger] || 0) + 1;
+      if (tag.mood > 0) moods.push(tag.mood);
+    }
+    for (const t of rec.cigAt || []) {
+      if (!Number.isFinite(t)) continue;
+      events.push({ t, type: "cigarette" });
+      day.cigarettes += 1; day.events.push(t);
+    }
+  }
+  events.sort((a,b) => a.t-b.t);
+  const start = state.startedAt ? new Date(state.startedAt) : now;
+  const firstKey = todayKey(start);
+  const lastKey = todayKey(now);
+  const tracked = eachKey(firstKey,lastKey).filter(key => {
+    const rec = state.days[key];
+    return Boolean(rec && (rec.lockedAt || (rec.jointAt||[]).length || (rec.cigAt||[]).length || Object.values(rec.off||{}).some(Boolean)));
+  });
+  const activeDays = tracked.length;
+  const totalJoints = events.filter(e=>e.type==="joint").length;
+  const totalCigs = events.filter(e=>e.type==="cigarette").length;
+  const topTriggers = Object.entries(triggers).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const last14 = eachKey(shiftKey(lastKey,-13),lastKey).map(key=>({key, ...(daily[key]||{joints:0,cigarettes:0,events:[]})}));
+  let longestGap = 0, gapDay = "";
+  for (const [key, rec] of Object.entries(daily)) {
+    const stamps = [...rec.events].sort((a,b)=>a-b);
+    for (let i=1;i<stamps.length;i++) {
+      const gap = stamps[i]-stamps[i-1];
+      if (gap > longestGap) { longestGap=gap; gapDay=key; }
+    }
+  }
+  const todayEvents = events.filter(e=>todayKey(new Date(e.t))===lastKey);
+  const firstToday = todayEvents.length ? new Date(todayEvents[0].t) : null;
+  const lastToday = todayEvents.length ? new Date(todayEvents[todayEvents.length-1].t) : null;
+  const maxDay = Math.max(0,...last14.map(d=>d.joints));
+  return {events,daily,triggers,moods,tracked,activeDays,totalJoints,totalCigs,topTriggers,last14,longestGap,gapDay,firstToday,lastToday,maxDay};
+}
+function durationLabel(ms) {
+  if (!ms) return "—";
+  const mins=Math.round(ms/60000), h=Math.floor(mins/60), m=mins%60;
+  return h ? h+" h "+(m ? pad(m)+" min" : "") : mins+" min";
+}
+function statCard(label,value,note,tone) {
+  return '<div class="stat-card '+(tone||'')+'"><p class="kicker">'+label+'</p><strong class="serif num">'+value+'</strong><p class="muted">'+note+'</p></div>';
+}
+function insightPanel(a) {
+  const top=a.topTriggers[0];
+  let title="On construit ton profil";
+  let body="Continue à noter chaque consommation. Après quelques jours, on pourra repérer les moments qui reviennent vraiment.";
+  let action="Pour l'instant, note l'heure et ce qui se passait juste avant. C'est cette régularité qui rendra les conseils fiables.";
+  if(top && top[1]>=2) {
+    title="Ton déclencheur le plus fréquent : "+top[0].toLowerCase();
+    body="Ce motif apparaît "+top[1]+" fois dans ton historique. Ce n'est pas une faiblesse : c'est une habitude qu'on peut apprendre à contourner.";
+    const plans={
+      "Trajet":"Avant de partir, prépare une alternative : chewing-gum, eau ou musique. À la prochaine envie, retarde de 10 minutes et observe si elle redescend.",
+      "Café du matin":"Décale le café de son contexte habituel : change de place, bois un verre d'eau avant et occupe tes mains pendant les dix premières minutes.",
+      "Repas":"Après le repas, change immédiatement de pièce et lance une petite action de cinq minutes : vaisselle, marche ou douche.",
+      "Pause":"Garde la pause, mais change son rituel : marche quelques minutes, prends de l'eau et évite de rester à l'endroit où tu fumes d'habitude.",
+      "Soirée seul":"Prévois une activité précise avant le début de soirée et un contact à appeler ou à envoyer en message quand l'envie monte.",
+      "Ennui":"Prépare une liste de trois actions courtes qui occupent les mains. Choisis-en une dès que l'ennui apparaît.",
+      "Fatigue":"Commence par boire, manger si besoin et te poser dix minutes. Évite de décider de fumer au moment où tu es épuisé.",
+      "Stress":"Éloigne le briquet, expire lentement plusieurs fois et fais une courte marche avant de décider quoi que ce soit."
+    };
+    action=plans[top[0]] || "La prochaine fois que cette situation arrive, change une seule chose dans le rituel et attends dix minutes avant de décider.";
+  }
+  return '<section class="insight-card"><div class="insight-orb">✦</div><p class="kicker">Lecture de tes habitudes</p><h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><div class="insight-action"><span>À tester la prochaine fois</span><strong>'+esc(action)+'</strong></div><p class="insight-foot">Ce sont des pistes, pas des diagnostics. Une tendance devient intéressante quand elle se répète.</p></section>';
+}
+function analyticsDashboard() {
+  const a=analyticsData();
+  const price=jointPrice(costs(state.settings));
+  const cost=round2(a.totalJoints*(price.cannabis+price.cigs+price.papers)+a.totalCigs*price.cigs);
+  const avg=a.activeDays ? (a.totalJoints/a.activeDays).toLocaleString("fr-FR",{maximumFractionDigits:1}) : "—";
+  const days=a.last14;
+  const max=Math.max(1,...days.map(d=>d.joints));
+  const bars=days.map(d=>{
+    const height=d.joints ? Math.max(8,d.joints/max*100) : 3;
+    const label=parseKey(d.key).getDate();
+    return '<div class="day-point" title="'+esc(longDate(d.key))+': '+d.joints+' joint(s), '+d.cigarettes+' cigarette(s) seule(s)"><div class="point-bar" style="height:'+height+'%"></div><i class="point-dot '+(d.joints?'active':'')+'"></i><span>'+label+'</span></div>';
+  }).join("");
+  const triggerRows=a.topTriggers.length ? a.topTriggers.map(([name,count])=>'<div class="trigger-row"><span>'+esc(name)+'</span><div class="trigger-track"><i style="width:'+Math.max(8,count/a.topTriggers[0][1]*100)+'%"></i></div><b class="num">'+count+'</b></div>').join("") : '<p class="muted">Pas encore assez de déclencheurs renseignés. Ils apparaîtront ici au fil des notes.</p>';
+  const first=a.firstToday ? clockHm(a.firstToday.getTime()) : "Pas encore";
+  const last=a.lastToday ? clockHm(a.lastToday.getTime()) : "—";
+  const avgMood=a.moods.length ? (a.moods.reduce((x,y)=>x+y,0)/a.moods.length).toLocaleString("fr-FR",{maximumFractionDigits:1})+"/5" : "—";
+  return '<section class="stats-hero"><p class="kicker">Ton tableau de bord</p><h1>Voir clair.<br><em>Reprendre la main.</em></h1><p class="muted">Des repères honnêtes, calculés à partir de ce que tu as réellement noté.</p><div class="hero-orbit"><span></span><span></span><span></span><b>✦</b></div></section>'+
+    '<div class="stats-grid">'+
+    statCard("Joints notés",a.totalJoints,"depuis le début","green")+
+    statCard("Cigarettes seules",a.totalCigs,"en dehors des joints","gold")+
+    statCard("Moyenne / jour noté",avg,"joints par journée avec suivi","")+
+    statCard("Dépense estimée",euro(cost),"selon tes réglages actuels","purple")+
+    '</div>'+
+    '<section class="stats-section"><div class="section-head"><div><p class="kicker">Les 14 derniers jours</p><h2>Ton rythme, jour après jour</h2></div><span class="section-mark">●</span></div><div class="points-chart">'+bars+'</div><div class="chart-legend"><span><i></i> Joints notés</span><small>Les jours sans point ne prouvent pas une absence de consommation.</small></div></section>'+
+    '<section class="stats-section"><div class="section-head"><div><p class="kicker">Tes automatismes</p><h2>Ce qui déclenche l'envie</h2></div></div><div class="trigger-list">'+triggerRows+'</div></section>'+
+    '<section class="stats-section"><div class="section-head"><div><p class="kicker">Repères du jour</p><h2>Les moments clés</h2></div></div><div class="time-grid">'+
+    '<div><span>Première consommation</span><strong class="num">'+first+'</strong></div><div><span>Dernière consommation</span><strong class="num">'+last+'</strong></div>'+
+    '<div><span>Plus longue pause entre deux notes</span><strong class="num">'+durationLabel(a.longestGap)+'</strong></div><div><span>Humeur moyenne notée</span><strong class="num">'+avgMood+'</strong></div></div><p class="stats-note">La pause est calculée entre deux événements enregistrés le même jour. Elle ne représente pas une preuve d'abstinence.</p></section>'+
+    insightPanel(a)+
+    '<section class="stats-section"><div class="section-head"><div><p class="kicker">La suite</p><h2>Les données qui rendront l'analyse meilleure</h2></div></div><div class="next-list"><p><b>1.</b> Noter les cigarettes fumées seules, sans les confondre avec celles des joints.</p><p><b>2.</b> Garder l'heure et le déclencheur pour chaque joint.</p><p><b>3.</b> Ajouter plus tard le niveau d'envie avant de fumer et l'intensité après 10 minutes d'attente.</p></div></section>';
+}
 function viewCurves() {
   return `${atmosphere(true)}<div class="shell wrap"><header class="top">${heart(true)}<p class="kicker">Jours Propres</p><button class="iconbtn" data-act="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
-    <div class="pad" style="padding-bottom:8rem"><div id="live-charts">${liveCharts()}</div></div>${nav()}</div>`;
+    <div class="pad stats-pad" style="padding-bottom:8rem">${analyticsDashboard()}<div class="legacy-curves"><p class="kicker">Suivi financier détaillé</p>${liveCharts()}</div></div>${nav()}</div>`;
 }
 
 function viewMenu() {
