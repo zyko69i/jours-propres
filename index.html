@@ -925,7 +925,7 @@ function viewToday() {
       <button type="button" class="urge-button" data-act="urge-open" ${locked ? "disabled" : ""}>J’ai envie de fumer</button>
       <p class="muted" style="font-size:.75rem;margin:-.45rem 0 .8rem">${(rec.urgeAt || []).length} envie(s) notée(s) · ${(rec.urgeAt || []).filter((entry) => entry.outcome === "resisted").length} résistée(s) aujourd’hui</p>
       ${ui.urgeOpen ? `<section class="urge-panel"><div class="row"><p class="addlabel">Noter cette envie</p><button class="muted" data-act="urge-close">Fermer ×</button></div><label class="lab"><span>Envie de quoi ?</span><select id="urge-substance" class="field"><option value="joint">Joint</option><option value="cig">Cigarette</option><option value="both">Les deux</option></select></label><label class="lab"><span>Déclencheur</span><select id="urge-reason" class="field"><option value="manque">Manque de cannabis</option><option value="geste">Besoin du geste</option><option value="nicotine">Besoin de nicotine</option><option value="habitude">Habitude (café, trajet, pause, soirée)</option></select></label><label class="lab"><span>Après quelques minutes</span><select id="urge-outcome" class="field"><option value="resisted">J’ai résisté / l’envie est passée</option><option value="joint">J’ai fumé un joint</option><option value="cig">J’ai fumé une cigarette</option><option value="both">J’ai fumé les deux</option></select></label><p class="muted" style="font-size:.75rem">Si tu as fumé, note ensuite la consommation avec les boutons habituels. Cette note d’envie ne compte pas comme un joint ou une cigarette.</p><button class="cta" data-act="urge-save">Enregistrer</button></section>` : ""}
-      ${ui.jointFormOpen ? `<div class="joints">
+      ${ui.jointFormOpen ? `<div class="joints ${ui.formType === "cig" ? "cig-form" : ""}">
         <div class="row"><p class="addlabel">${ui.formType === "cig" ? "Nouvelle cigarette" : "Nouveau joint"}</p><button type="button" class="muted" data-act="joint-form-close">Fermer ×</button></div>
         <p class="addlabel">Combien</p>
         <div class="spin">
@@ -1575,7 +1575,7 @@ app.addEventListener("click", (event) => {
     prev.urgeAt = [...(prev.urgeAt || []), { t: Date.now(), substance, reason, outcome }];
     state.days[key] = prev; save(); ui.urgeOpen = false; render(); return;
   } else if (act === "joint-form") {
-    ui.jointFormOpen = true;
+    ui.formType = "joint"; ui.jointFormOpen = true;
   } else if (act === "joint-form-close") {
     ui.jointFormOpen = false;
   } else if (act === "cig-form") { ui.formType = "cig"; ui.batch = 1; ui.when = null; ui.jointFormOpen = true;\n  } else if (act === "cig-add") {
