@@ -1272,6 +1272,26 @@ function insightPanel(a) {
   }
   return '<section class="insight-card"><div class="insight-orb">✦</div><p class="kicker">Lecture de tes habitudes</p><h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><div class="insight-action"><span>À tester la prochaine fois</span><strong>'+esc(action)+'</strong></div><p class="insight-foot">Ce sont des pistes, pas des diagnostics. Une tendance devient intéressante quand elle se répète.</p></section>';
 }
+
+function jointTimeOfDayChart(now = new Date()) {
+  const keys = eachKey(shiftKey(todayKey(now), -6), todayKey(now));
+  const rows = keys.map((key, index) => ({ key, events: (state.days[key]?.jointAt || []).map(jointTime).filter(Number.isFinite), y: 22 + index * 31 }));
+  const x0 = 66, x1 = 310, h = 22 + rows.length * 31 + 18;
+  const ticks = [0,6,12,18,24].map(hour => {
+    const x = x0 + hour / 24 * (x1 - x0);
+    return '<line x1="' + x + '" x2="' + x + '" y1="12" y2="' + (h-15) + '" stroke="#294333" stroke-dasharray="2 3"/><text x="' + x + '" y="' + (h-2) + '" text-anchor="middle">' + String(hour).padStart(2,"0") + 'h</text>';
+  }).join("");
+  const lines = rows.map(row => {
+    const dots = row.events.map((stamp, i) => {
+      const d = new Date(stamp), x = x0 + ((d.getHours()*60+d.getMinutes())/1440)*(x1-x0), y = row.y + (i%3-1)*3;
+      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5" fill="#8fef78"><title>' + clockHm(stamp) + ' · joint</title></circle>';
+    }).join("");
+    return '<text x="0" y="' + (row.y+3) + '">' + esc(parseKey(row.key).toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit"})) + '</text><line x1="' + x0 + '" x2="' + x1 + '" y1="' + row.y + '" y2="' + row.y + '" stroke="#45634d" stroke-width="1.5"/>' + dots + '<text x="317" y="' + (row.y+3) + '" text-anchor="end">' + row.events.length + '</text>';
+  }).join("");
+  const total = rows.reduce((n,row)=>n+row.events.length,0);
+  return '<section class="time-line-card"><p class="kicker">Tes horaires</p><h2 style="margin:.2rem 0 .4rem;font-size:1.2rem">À quels moments tu fumes</h2><p class="muted" style="font-size:.78rem">Un point vert par joint, placé à son heure réelle · 7 derniers jours.</p><svg class="time-line" viewBox="0 0 320 ' + h + '" role="img" aria-label="Horaires des joints sur les sept derniers jours">' + ticks + lines + '</svg><p class="muted" style="font-size:.72rem;margin:.3rem 0 0">' + total + ' joint(s) horodaté(s) sur cette période.</p></section>';
+}
+
 function analyticsDashboard() {
   const a=analyticsData();
   const price=jointPrice(costs(state.settings));
@@ -1296,6 +1316,7 @@ function analyticsDashboard() {
     statCard("Dépense estimée",euro(cost),"selon tes réglages actuels","purple")+
     '</div>'+
     '<section class="stats-section"><div class="section-head"><div><p class="kicker">Les 14 derniers jours</p><h2>Ton rythme, jour après jour</h2></div><span class="section-mark">●</span></div><div class="points-chart">'+bars+'</div><div class="chart-legend"><span><i></i> Joints notés</span><small>Les jours sans point ne prouvent pas une absence de consommation.</small></div></section>'+
+    jointTimeOfDayChart()+
     '<section class="stats-section"><div class="section-head"><div><p class="kicker">Tes automatismes</p><h2>Ce qui déclenche l\'envie</h2></div></div><div class="trigger-list">'+triggerRows+'</div></section>'+
     '<section class="stats-section"><div class="section-head"><div><p class="kicker">Repères du jour</p><h2>Les moments clés</h2></div></div><div class="time-grid">'+
     '<div><span>Première consommation</span><strong class="num">'+first+'</strong></div><div><span>Dernière consommation</span><strong class="num">'+last+'</strong></div>'+
